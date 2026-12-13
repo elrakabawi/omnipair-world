@@ -10,6 +10,19 @@ const damp = (a, b, rate, dt) => b + (a - b) * Math.exp(-rate * dt);
 const angleWrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const clamp = THREE.MathUtils.clamp;
 const approach = (a, b, step) => (a < b ? Math.min(b, a + step) : Math.max(b, a - step));
+const SPRINT_SECONDS = 24;
+const RECOVERY_SECONDS = 6;
+const SPRINT_RESUME_LEVEL = 0.35;
+const DASH_DURATION = 0.23;
+const DASH_COST = 0.09;
+const DASH_COOLDOWN = 0.58;
+const ROLL_DURATION = 0.49;
+const ROLL_RECOVERY = 0.21;
+const ROLL_COST = 0.18;
+// The slide: from a run, he drops low and keeps his speed, bleeding it off toward the end.
+const SLIDE_DURATION = 0.8;
+const SLIDE_COST = 0.12;
+const SLIDE_MIN_SPEED = 3.6;
 
 export const TUNING = {
   radius: 0.28, height: 1.8,
@@ -20,9 +33,10 @@ export const TUNING = {
 };
 
 export class Player {
-  constructor({ RAPIER, world, man, animator, spawn, yaw = 0, tuning = TUNING }) {
+  constructor({ RAPIER, world, man, animator, spawn, yaw = 0, tuning = TUNING, sprintStamina = false, responsive = false }) {
     this.R = RAPIER; this.world = world; this.man = man; this.anim = animator; this.t = tuning;
     this.yaw = yaw;
+    this.responsive = responsive;
     this.vel = new THREE.Vector3();
     this.speed = 0; // horizontal speed along where he's going
     this.grounded = true;
@@ -49,9 +63,130 @@ export class Player {
     this.moveAngle = 0;
     this.strafe = false;
     this.events = [];
+    this.roll = null;
+    this.rollRecovery = 0;
+    this.dashTime = this.dashCooldown = this.jumpBuffer = 0;
+    this.stamina = sprintStamina ? { level: 1, exhausted: false, infinite: false } : null;
   }
 
   halfHeight() { return this.t.height / 2 - this.t.radius; }
+
+  setInfiniteStamina(on) {
+    if (!this.stamina) return;
+    this.stamina.infinite = on;
+    if (!on) return;
+    this.stamina.level = 1;
+    this.stamina.exhausted = false;
+    this.anim.tired = false;
+    this.anim.tiredMix = 0;
+  }
+
+  updateStamina(dt, targetSpeed) {
+    const stamina = this.stamina;
+    if (!stamina || stamina.infinite) return;
+    const { run } = this.anim.setup.speeds;
+    const speed = this.grounded ? this.speed : Math.hypot(this.vel.x, this.vel.z);
+    // Count actual sprinting, including a paced attack above the run
+    // threshold. Holding a key against an obstacle never drains the tank.
+    const sprinting = targetSpeed > run + .3 && speed > run + .3;
+    stamina.level = clamp(stamina.level + dt * (sprinting ? -1 / SPRINT_SECONDS : 1 / RECOVERY_SECONDS), 0, 1);
+    if (stamina.level === 0) stamina.exhausted = true;
+    else if (stamina.level >= SPRINT_RESUME_LEVEL) stamina.exhausted = false;
+  }
+
+  spendStamina(cost) {
+    const stamina = this.stamina;
+    if (!stamina || stamina.infinite) return true;
+    if (stamina.level + 1e-8 < cost) return false;
+    stamina.level = Math.max(0, stamina.level - cost);
+    if (stamina.level < 1e-8) stamina.exhausted = true;
+    return true;
+  }
+
+  get rollProgress() { return this.roll ? this.roll.elapsed / ROLL_DURATION : null; }
+  get evading() {
+    return (this.roll && this.roll.elapsed >= 0.055 && this.roll.elapsed <= 0.34) ||
+      (this.slide && this.slide.elapsed >= 0.06 && this.slide.elapsed <= 0.5);
+  }
+  get slideProgress() { return this.slide ? this.slide.elapsed / SLIDE_DURATION : null; }
+  get sliding() { return !!this.slide; }
+  get canSlide() {
+    const stamina = this.stamina;
+    return this.grounded && this.mode === 'move' && !this.roll && !this.slide && this.rollRecovery === 0 &&
+      this.speed >= SLIDE_MIN_SPEED && (!stamina || stamina.infinite || stamina.level + 1e-8 >= SLIDE_COST);
+  }
+
+  get rollCooldown() {
+    const remaining = this.roll ? ROLL_DURATION - this.roll.elapsed + ROLL_RECOVERY : this.rollRecovery;
+    return remaining / (ROLL_DURATION + ROLL_RECOVERY);
+  }
+
+  get canRoll() {
+    const stamina = this.stamina;
+    return this.grounded && !this.roll && this.rollRecovery === 0 &&
+      (!stamina || stamina.infinite || stamina.level + 1e-8 >= ROLL_COST);
+  }
+
+  cancelRoll() {
+    this.roll = this.slide = null;
+    this.rollRecovery = this.dashTime = this.dashCooldown = this.jumpBuffer = 0;
+  }
+
+  /** From a run: a low slide along the way he is going (or steering toward), keeping his speed at first. */
+  startSlide(input, cameraYaw) {
+    if (!this.canSlide || !this.spendStamina(SLIDE_COST)) return false;
+    const { dir, mag } = this.intent(input, cameraYaw);
+    if (mag < 0.05) dir.copy(this.facing());
+    this.slide = { dir, elapsed: 0, from: Math.max(this.speed, this.anim.setup.speeds.run) * 1.12 };
+    this.mode = 'move';
+    this.strafe = false;
+    this.yaw = Math.atan2(dir.x, dir.z);
+    const anim = this.anim;
+    anim.enter(anim.oneShot('slide', 'Jump_Land', { from: 0.06, to: 0.16, rate: 0.14 }), 0.1);
+    return true;
+  }
+
+  advanceSlide(dt) {
+    const slide = this.slide;
+    const progress = slide.elapsed / SLIDE_DURATION;
+    this.speed = slide.from * (1 - 0.62 * progress * progress);
+    slide.elapsed += dt;
+    this.step(dt, slide.dir.clone().multiplyScalar(this.speed), true);
+    if (slide.elapsed >= SLIDE_DURATION) {
+      this.slide = null;
+      this.rollRecovery = 0.12;
+      this.speed = Math.min(this.speed, this.anim.setup.speeds.run);
+      this.anim.enter(this.anim.locoState({ strafe: false }), 0.18);
+    }
+  }
+
+  startRoll(input, cameraYaw) {
+    if (!this.canRoll || !this.spendStamina(ROLL_COST)) return false;
+    const { dir, mag } = this.intent(input, cameraYaw);
+    if (mag < 0.05) dir.copy(this.facing(cameraYaw)).negate();
+    this.roll = { dir, elapsed: 0 };
+    this.mode = 'move';
+    this.strafe = false;
+    this.yaw = Math.atan2(dir.x, dir.z);
+    const anim = this.anim;
+    anim.enter(anim.oneShot('roll', 'Jump_Land', { from: 0.18, to: 0.52, rate: 0.65 }), 0.08);
+    return true;
+  }
+
+  advanceRoll(dt) {
+    const roll = this.roll;
+    const remaining = ROLL_DURATION - roll.elapsed;
+    const progress = roll.elapsed / ROLL_DURATION;
+    this.speed = 3.7 + 6.6 * (1 - progress) ** 1.5;
+    roll.elapsed += dt;
+    this.step(dt, roll.dir.clone().multiplyScalar(this.speed * Math.min(1, remaining / dt)), true);
+    if (roll.elapsed >= ROLL_DURATION) {
+      this.roll = null;
+      this.rollRecovery = ROLL_RECOVERY;
+      this.speed = Math.min(this.speed, this.anim.setup.speeds.run);
+      this.anim.enter(this.anim.locoState({ strafe: false }), 0.12);
+    }
+  }
 
   /** Ground below (x, z) starting at fromY: { y, normal } or null. */
   ground(x, z, fromY, maxDist = 1.6) {
@@ -83,20 +218,73 @@ export class Player {
     if (mag < 0.05) speed = 0;
     else if (input.walk) speed = S.walk * Math.min(1, mag * 1.4);
     else if (input.device === 'pad' && mag < 0.6) speed = S.walk * (mag / 0.6);
-    else if (input.sprint && !input.strafe) speed = S.sprint;
+    else if (input.sprint && !input.strafe && !this.stamina?.exhausted) speed = S.sprint;
     else speed = input.device === 'pad' ? THREE.MathUtils.lerp(S.walk, S.run, (mag - 0.6) / 0.4) : S.run;
-    return { dir, mag, speed, dirYaw: Math.atan2(dir.x, dir.z) };
+    return { dir, mag, speed: speed * (input.pace ?? 1), dirYaw: Math.atan2(dir.x, dir.z) };
+  }
+
+  updateDash(dt, input, want) {
+    // A burst can be steered and interrupted. Only the dedicated dodge/slide evade hits.
+    if (input.strafe || input.walk || input.pace != null || !this.grounded) {
+      this.dashTime = 0;
+    } else if (input.dash && !this.dashCooldown && !this.stamina?.exhausted && this.spendStamina(DASH_COST)) {
+      this.dashTime = DASH_DURATION;
+      this.dashCooldown = DASH_COOLDOWN;
+      this.yaw = want.mag > 0.05 ? want.dirYaw : this.yaw;
+    }
+    if (this.dashTime > 0) {
+      if (want.mag < 0.05) {
+        want.mag = 1;
+        want.dirYaw = this.yaw;
+        want.dir.copy(this.facing());
+      }
+      const t = this.dashTime / DASH_DURATION;
+      want.speed = this.anim.setup.speeds.sprint + 3.6 * t * t;
+      this.dashTime = Math.max(0, this.dashTime - dt);
+    } else this.updateStamina(dt, want.speed);
   }
 
   // --- each frame ---------------------------------------------------------------------------
   update(dt, input, camYaw) {
-    const A = this.anim, R = this.R;
+    if (this.roll || this.slide) this.dashTime = this.jumpBuffer = 0;
+    this.dashCooldown = Math.max(0, this.dashCooldown - dt);
+    if (this.roll && dt > 0) return this.advanceRoll(dt);
+    if (this.slide && dt > 0) return this.advanceSlide(dt);
+    this.rollRecovery = Math.max(0, this.rollRecovery - dt);
+    const A = this.anim;
     const want = this.intent(input, camYaw);
+    if (this.responsive) {
+      // Menu frames supply the neutral input with no action edges.
+      if (input.dash == null && input.dodge == null) this.jumpBuffer = this.dashTime = 0;
+      this.jumpBuffer = input.jump ? 0.12 : Math.max(0, this.jumpBuffer - dt);
+      if (this.mode === 'idleExtra' && (want.mag > 0.05 || input.dash || input.jump)) {
+        this.mode = 'move';
+        A.enter(A.locoState({ strafe: !!input.strafe }), 0.1);
+      }
+      this.updateDash(dt, input, want);
+      if (this.jumpBuffer && this.grounded && (this.mode === 'move' || this.mode === 'land')) {
+        this.jumpBuffer = this.dashTime = 0;
+        this.strafe = !!input.strafe;
+        return this.jump(dt, want);
+      }
+    } else this.updateStamina(dt, want.speed);
     const wasStrafe = this.strafe;
     this.strafe = !!input.strafe;
+    if (input.braceYaw != null) this.yaw = this.turnToward(this.yaw, input.braceYaw, 14, dt);
+    // Fatigue follows depletion only. The reserve for automatic sprint
+    // resumption is independent of the short recovery pose.
+    A.tired = !!this.stamina?.exhausted && this.stamina.level < .16 &&
+      want.mag < .05 && this.grounded && this.speed < .45;
+    if (this.stamina?.level >= .35 || want.mag >= .05) A.tiredMix = 0;
     this.lastInputMag = want.mag;
     if (wasStrafe !== this.strafe && this.mode === 'move') A.enter(A.locoState({ strafe: this.strafe }), 0.25);
 
+    // Blend out of the contact pose as soon as the player asks to move again.
+    if (this.responsive && this.mode === 'land' && want.mag > 0.05) {
+      this.mode = 'move';
+      A.phase = A.matchPhase(this.speed > 2.4 ? A.setup.run : A.setup.walk, A.currentFeet());
+      A.enter(A.locoState({ strafe: this.strafe }), 0.13);
+    }
     const st = A.state;
     const f = this.facing();
     const desired = new THREE.Vector3();
@@ -107,7 +295,7 @@ export class Player {
       if (input.jump && this.grounded) return this.jump(dt, want);
       const idle = this.speed < 0.15;
       // turn on the spot: free movement asked for far behind him, or aiming past his shoulder
-      if (idle && this.grounded) {
+      if (!this.responsive && idle && this.grounded && input.braceYaw == null) {
         const ask = this.strafe ? camYaw : want.mag > 0.05 ? want.dirYaw : null;
         if (ask != null) {
           const d = angleWrap(ask - this.yaw);
@@ -116,14 +304,14 @@ export class Player {
       }
       // start walking from standing: a real first step
       // (not while pushing into a wall: he'd replay the first step over and over)
-      if (idle && !(this.wallTime > 0) && !this.strafe && want.mag > 0.05 && want.speed <= A.setup.speeds.walk + 0.01 && Math.abs(angleWrap(want.dirYaw - this.yaw)) < 0.9 && this.grounded) {
+      if (!this.responsive && idle && !(this.wallTime > 0) && !this.strafe && want.mag > 0.05 && want.speed <= A.setup.speeds.walk + 0.01 && Math.abs(angleWrap(want.dirYaw - this.yaw)) < 0.9 && this.grounded) {
         this.yaw = want.dirYaw;
         this.mode = 'start';
         A.enter(A.oneShot('start', 'AM_Idle_To_Walk', { from: 0.06, to: 0.62, rate: 1.15 }), 0.2);
         return this.step(dt, new THREE.Vector3(), true);
       }
       // the same into a run or sprint: anymove's first steps, from a stand to 5 m/s in about a second
-      if (idle && !(this.wallTime > 0) && !this.strafe && want.mag > 0.05 && want.speed > A.setup.speeds.walk + 0.1 && Math.abs(angleWrap(want.dirYaw - this.yaw)) < 0.9 && this.grounded) {
+      if (!this.responsive && idle && !(this.wallTime > 0) && !this.strafe && want.mag > 0.05 && want.speed > A.setup.speeds.walk + 0.1 && Math.abs(angleWrap(want.dirYaw - this.yaw)) < 0.9 && this.grounded) {
         this.yaw = want.dirYaw;
         this.mode = 'start';
         A.enter(A.oneShot('start', want.speed > A.setup.speeds.run + 0.1 ? 'Idle_To_Sprint' : 'Idle_To_Run', { from: 0.03, to: 0.72 }), 0.15);
@@ -131,19 +319,18 @@ export class Player {
       }
       // stop: let go while moving
       this.moveTime = this.speed > 0.5 ? (this.moveTime ?? 0) + dt : 0;
-      if (!this.strafe && want.mag < 0.05 && this.grounded && this.speed > 0.9 && this.moveTime > 0.6) {
+      if (!this.responsive && !this.strafe && want.mag < 0.05 && this.grounded && this.speed > 0.9 && this.moveTime > 0.6) {
         const clip = this.speed > A.setup.speeds.run + 0.4 ? 'Sprint_To_Idle' : this.speed > 2.4 ? 'Run_To_Idle' : 'AM_Walk_To_Idle';
         const from = A.match(clip, A.currentFeet(), 0, 0.3);
         this.mode = 'stop';
         this.stopSpeed = this.speed;
         A.enter(A.oneShot('stop', clip, { from, to: 0.92 }), 0.22);
-        if (this.sprintTime > 1.5) this.tiredFor = 6;
         return this.step(dt, new THREE.Vector3(), true);
       }
       // ordinary movement
       if (this.strafe) {
         // standing still he keeps his feet and turns his head; past his shoulder he steps round
-        if (want.mag > 0.05 || this.speed > 0.2) this.yaw = this.turnToward(this.yaw, camYaw, 12, dt);
+        if (input.braceYaw == null && (want.mag > 0.05 || this.speed > 0.2)) this.yaw = this.turnToward(this.yaw, camYaw, this.responsive ? 18 : 12, dt);
         const local = want.dir.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -this.yaw);
         const ang = Math.atan2(local.x, local.z); // + = his left
         // the fastest he goes this way: run forward, jog sideways, walk backwards
@@ -151,26 +338,44 @@ export class Player {
         const S = A.setup.speeds;
         const cap = fwd >= 0 ? THREE.MathUtils.lerp(S.strafeJog, S.run * 0.82, fwd * fwd) * (1 - side * 0) : THREE.MathUtils.lerp(S.strafeJog, S.walk * 1.15, fwd * fwd);
         const target = Math.min(want.speed, cap);
-        this.speed = approach(this.speed, target, (target > this.speed ? this.t.accel.run : this.t.decel) * dt);
+        this.speed = approach(this.speed, target, (target > this.speed ? this.t.accel.run : this.t.decel) * dt * (this.responsive ? 3.5 : 1));
         if (want.mag > 0.05) this.moveAngle = ang;
         this.moveDir = want.mag > 0.05 ? want.dir.clone() : this.moveDir ?? f.clone();
         desired.copy(this.moveDir).multiplyScalar(this.speed);
       } else {
         const gait = want.speed > A.setup.speeds.run + 0.1 ? 'sprint' : want.speed > A.setup.speeds.walk + 0.1 ? 'run' : 'walk';
-        if (want.mag > 0.05) this.yaw = this.turnToward(this.yaw, want.dirYaw, this.t.turn[gait], dt);
+        if (want.mag > 0.05) {
+          const turn = this.responsive ? (this.speed < 0.5 ? 34 : 23) : this.t.turn[gait];
+          this.yaw = this.turnToward(this.yaw, want.dirYaw, turn, dt);
+        }
         // slow down while the turn is sharp, so feet don't skate sideways
         const off = want.mag > 0.05 ? Math.abs(angleWrap(want.dirYaw - this.yaw)) : 0;
         // he carves ordinary turns at speed; only a near-reversal slows him (running circles used to
         // drop the run to a walk and back several times a second)
-        const target = want.speed * (off < 1.0 ? 1 : clamp(1.45 - off / 2.2, 0.4, 1));
-        const rate = target > this.speed ? this.t.accel[gait] : this.t.decel;
-        this.speed = approach(this.speed, target, rate * dt);
+        if (this.responsive) {
+          // Plant briefly on a reversal without dropping through idle.
+          // Redirect momentum before the shoulders have finished turning.
+          const target = want.speed * (1 - .62 * THREE.MathUtils.smoothstep(off, .65, 2.4));
+          const burst = want.speed > A.setup.speeds.sprint;
+          const rate = target > this.speed ? (burst ? 190 : 38) : (off > 1 ? 95 : 54);
+          this.speed = approach(this.speed, target, rate * dt);
+        } else {
+          const target = want.speed * (off < 1.0 ? 1 : clamp(1.45 - off / 2.2, 0.4, 1));
+          const rate = target > this.speed ? this.t.accel[gait] : this.t.decel;
+          this.speed = approach(this.speed, target, rate * dt);
+        }
         this.moveAngle = 0;
-        desired.copy(this.facing()).multiplyScalar(this.speed);
+        const travelYaw = this.responsive && off > .65
+          ? want.dirYaw - clamp(angleWrap(want.dirYaw - this.yaw), -.65, .65)
+          : this.yaw;
+        desired.copy(this.facing(travelYaw)).multiplyScalar(this.speed);
       }
-      this.sprintTime = this.speed > A.setup.speeds.run + 0.3 ? (this.sprintTime ?? 0) + dt : Math.max(0, (this.sprintTime ?? 0) - dt * 0.5);
       // fell off a ledge
-      if (!this.grounded && this.airTime > 0.2) { this.mode = 'air'; A.enter(A.oneShot('air', 'Jump_Loop', { loop: true }), 0.3); }
+      if (!this.grounded && this.airTime > (this.responsive ? 0.08 : 0.2)) { this.mode = 'air'; A.enter(A.oneShot('air', 'Jump_Loop', { loop: true }), 0.3); }
+      if (this.grounded && input.surgeX != null) {
+        desired.x += input.surgeX;
+        desired.z += input.surgeZ;
+      }
       this.idleExtras(dt);
       return this.step(dt, desired, false);
     }
@@ -207,14 +412,21 @@ export class Player {
     }
 
     if (this.mode === 'jump' || this.mode === 'air') {
-      // keep momentum, a little air control
-      if (want.mag > 0.05) {
+      // Bound steering by vector length so diagonal corrections are no faster.
+      if (this.responsive) {
+        const dx = want.dir.x * want.speed - this.vel.x, dz = want.dir.z * want.speed - this.vel.z;
+        const amount = Math.min(1, (want.mag > 0.05 ? 14 : 7) * dt / Math.max(0.001, Math.hypot(dx, dz)));
+        this.vel.x += dx * amount;
+        this.vel.z += dz * amount;
+        this.speed = Math.hypot(this.vel.x, this.vel.z);
+        if (!this.strafe && want.mag > 0.05) this.yaw = this.turnToward(this.yaw, want.dirYaw, 11, dt);
+      } else if (want.mag > 0.05) {
         const wantV = want.dir.clone().multiplyScalar(Math.max(want.speed, 1.5));
         this.vel.x = approach(this.vel.x, wantV.x, this.t.airControl * dt);
         this.vel.z = approach(this.vel.z, wantV.z, this.t.airControl * dt);
         if (!this.strafe) this.yaw = this.turnToward(this.yaw, want.dirYaw, 2.5, dt);
       }
-      if (this.strafe) this.yaw = this.turnToward(this.yaw, camYaw, 8, dt);
+      if (this.strafe && input.braceYaw == null) this.yaw = this.turnToward(this.yaw, camYaw, 8, dt);
       if (st.kind === 'jumpStart' && (st.done || this.vel.y < 1.0)) A.enter(A.oneShot('air', 'Jump_Loop', { loop: true }), 0.25);
       desired.set(this.vel.x, 0, this.vel.z);
       this.step(dt, desired, false, true);
@@ -226,7 +438,7 @@ export class Player {
 
     if (this.mode === 'land') {
       const moving = want.mag > 0.05;
-      this.speed = approach(this.speed, moving ? want.speed : 0, (moving ? 6 : 10) * dt);
+      this.speed = approach(this.speed, moving ? want.speed : 0, (this.responsive ? 54 : moving ? 6 : 10) * dt);
       if (moving && !this.strafe) this.yaw = this.turnToward(this.yaw, want.dirYaw, 6, dt);
       if (input.jump && this.grounded) return this.jump(dt, want);
       const leave = moving ? st.u > st.from + 0.14 : st.done;
@@ -273,7 +485,13 @@ export class Player {
   jump(dt, want) {
     const A = this.anim, t = this.t;
     this.vel.copy(this.strafe && this.moveDir ? this.moveDir : this.facing()).multiplyScalar(this.speed);
-    this.vel.y = Math.sqrt(2 * t.gravity * t.jumpHeight);
+    if (this.responsive && want.mag > 0.05) {
+      // Take off along the requested heading, including a simultaneous direction + jump.
+      this.vel.copy(want.dir).multiplyScalar(Math.min(this.strafe ? this.anim.setup.speeds.strafeJog : this.anim.setup.speeds.sprint,
+        Math.max(this.speed, want.speed * 0.72)));
+      if (!this.strafe) this.yaw = want.dirYaw;
+    }
+    this.vel.y = Math.sqrt(2 * t.gravity * (this.responsive ? 1.12 : t.jumpHeight));
     this.grounded = false;
     this.mode = 'jump';
     this.jumpedAt = performance.now();
@@ -297,8 +515,6 @@ export class Player {
 
   idleExtras(dt) {
     const A = this.anim, st = A.state;
-    if (this.tiredFor > 0) this.tiredFor -= dt;
-    A.tired = this.tiredFor > 0;
     if (st.kind !== 'loco' || this.strafe) { this.idleTime = 0; return; }
     if (this.speed < 0.05) this.idleTime = (this.idleTime ?? 0) + dt; else this.idleTime = 0;
     if (this.idleTime > 9 && this.speed < 0.05) {
@@ -325,9 +541,10 @@ export class Player {
       // push stops Rapier's autostep from lifting him up a step
       if (this.grounded) this.vel.y = -0.1;
     }
-    if (!(this.grounded && !airborne)) this.vel.y -= (this.vel.y < 0 ? t.fallGravity : t.gravity) * dt;
+    const gravity = this.grounded && !airborne ? 0 : this.vel.y < 0 ? t.fallGravity : t.gravity;
+    this.vel.y -= gravity * dt;
     this.vel.y = Math.max(this.vel.y, -40);
-    const d = { x: this.vel.x * dt, y: this.vel.y * dt, z: this.vel.z * dt };
+    const d = { x: this.vel.x * dt, y: (this.vel.y + (this.responsive ? gravity * dt * 0.5 : 0)) * dt, z: this.vel.z * dt };
     this.kcc.computeColliderMovement(this.collider, d);
     const mv = this.kcc.computedMovement();
     const was = this.grounded;
@@ -341,11 +558,22 @@ export class Player {
     if (!this.grounded) { this.airTime += dt; this.lastFallSpeed = -this.vel.y; } else if (!was || this.airTime) { this.airTime = 0; }
     if (this.grounded && airborne && this.vel.y > 0 && performance.now() - (this.jumpedAt ?? 0) < 150) this.grounded = false;
     // actual horizontal speed, for the blend (walls slow him down)
-    const hs = Math.hypot(mv.x, mv.z) / Math.max(dt, 1e-4);
+    const requested = this.speed;
+    if (this.responsive && this.mode === 'move' && this.grounded && !rootMotion && dt > 0) {
+      // The controller projects the horizontal request onto a slope. Feeding
+      // that shorter distance into acceleration every tick makes even a small
+      // hill slow to a crawl. Undo only the uphill projection for a walkable
+      // grade. Wall hits, lateral slides and landings retain the measured cap.
+      const step = Math.hypot(mv.x, mv.z);
+      const climb = mv.y > 0 && was && step > requested * dt * .57 && mv.y < step*.85
+        && (mv.x*d.x+mv.z*d.z) > .96*step*Math.hypot(d.x,d.z);
+      const projected = climb ? step + mv.y*mv.y/step : step;
+      this.speed = Math.min(requested, projected / dt);
+    }
     const moved3 = Math.hypot(mv.x, mv.y, mv.z) / Math.max(dt, 1e-4);
-    this.blocked = !rootMotion && this.mode === 'move' && this.grounded && moved3 < this.speed * 0.6 - 0.2 ? (this.blocked ?? 0) + 1 : 0;
+    this.blocked = !rootMotion && this.mode === 'move' && this.grounded && moved3 < requested * 0.6 - 0.2 ? (this.blocked ?? 0) + 1 : 0;
     // against a wall he slows to what he really moves, so he doesn't run on the spot
-    if (this.blocked > 3) { this.speed = Math.max(moved3, this.speed - 20 * dt); this.wallTime = 0.5; }
+    if (this.blocked > 3) { if (!this.responsive) this.speed = Math.max(moved3, this.speed - 20 * dt); this.wallTime = 0.5; }
     else this.wallTime = Math.max(0, (this.wallTime ?? 0) - dt);
     this.turnRate = damp(this.turnRate, angleWrap(this.yaw - this.lastYaw) / Math.max(dt, 1e-4), 10, dt);
     this.accelF = damp(this.accelF ?? 0, (this.speed - this.prevSpeed) / Math.max(dt, 1e-4), 6, dt);
@@ -359,6 +587,7 @@ export class Player {
     let y = this.feet.y;
     if (g && this.grounded) y = Math.min(this.feet.y + 0.02, g.y);
     if (!this.grounded) this.visualY = y;
+    else if (this.responsive) this.visualY = clamp(damp(this.visualY, y, 28, dt), y - 0.055, y + 0.055);
     else this.visualY = y > this.visualY ? damp(this.visualY, y, 14, dt) : damp(this.visualY, y, 20, dt);
     return new THREE.Vector3(this.feet.x, this.visualY, this.feet.z);
   }

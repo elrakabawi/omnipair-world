@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#100e2c">
+<title>Mothwake · Pairlands</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#100e2c;color:#ffeab3;overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none}
+canvas{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none;outline:none;-webkit-tap-highlight-color:transparent}
+#veil{pointer-events:none}
+#loader{position:fixed;inset:0;display:grid;place-items:center;font:italic 22px Georgia;letter-spacing:.05em;background:#100e2c;pointer-events:none}
+#margin{position:absolute;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+</style>
+</head>
+<body>
+<canvas id="world" tabindex="0" aria-label="Mothwake. Enter to begin. A and D or arrow keys to move. Hold Space to catch a star. Release now or at gold for double damage. Dodge thorns. M toggles sound. Escape pauses."></canvas>
+<canvas aria-hidden="true" id="veil"></canvas>
+<div id="margin"></div>
+<div id="loader">Lighting the moon seals…</div>
+<script type="module" src="/src/magic/game.js"></script>
+</body>
+</html>

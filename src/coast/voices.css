@@ -1,0 +1,5 @@
+#spoken{position:fixed;left:50%;transform:translateX(-50%);top:15%;z-index:12;color:#fff6df;background:linear-gradient(90deg,transparent,#160e25c9 14% 86%,transparent);padding:8px 5%;width:min(53vw,680px);font:500 clamp(14px,1.08vw,18px)/1.35 Georgia,serif;text-shadow:0 1px 3px #150c17;text-wrap:balance;cursor:pointer;border:0}
+#spoken strong{display:block;color:#ffda88;font:700 11px/1.6 system-ui;letter-spacing:.13em;text-transform:uppercase}
+#spoken::after{content:'  ×';opacity:.68}
+@media(max-width:740px) and (orientation:portrait){#spoken{top:28%;width:96%;padding:6px 9%}}
+@media(max-height:520px){#spoken{top:16%;width:44%;font-size:12px;padding:4px 3%}#spoken strong{font-size:9px}}

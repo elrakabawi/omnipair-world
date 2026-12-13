@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 880 500" role="img" aria-label="Pairlands: The Road to Dusk">
+  <title>Pairlands: The Road to Dusk</title>
+  <defs>
+    <linearGradient id="face" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#FBF9F7"/><stop offset="0.62" stop-color="#FFF6D6"/><stop offset="1" stop-color="#FFDB66"/>
+    </linearGradient>
+  </defs>
+
+    <defs>
+      <linearGradient id="logo-sun" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#FFEF7A"/><stop offset="0.55" stop-color="#EF8332"/><stop offset="1" stop-color="#9C2301"/>
+      </linearGradient>
+      <clipPath id="logo-sky"><rect x="-96" y="-96" width="192" height="96"/></clipPath>
+      <mask id="logo-stripes"><rect x="-96" y="-96" width="192" height="106" fill="white"/><rect x="-86" y="-50" width="172" height="2" fill="black"/><rect x="-86" y="-37" width="172" height="3.6" fill="black"/><rect x="-86" y="-24" width="172" height="5.2" fill="black"/><rect x="-86" y="-11" width="172" height="6.800000000000001" fill="black"/></mask>
+    </defs>
+    <g transform="translate(440 238) scale(1.25)">
+      <g clip-path="url(#logo-sky)">
+        <circle r="91" fill="#0C0C0C"/>
+        <circle r="86" fill="url(#logo-sun)" mask="url(#logo-stripes)"/>
+      </g>
+      <rect x="-128" y="-3" width="256" height="7" rx="3.5" fill="#0C0C0C"/>
+      <rect x="-124" y="-1.5" width="248" height="4" rx="2" fill="#FBF9F7"/>
+      <path d="M-96 16h46M50 16h46" stroke="#0C0C0C" stroke-width="9" stroke-linecap="round"/>
+      <path d="M-96 16h46M50 16h46" stroke="#30E7D7" stroke-width="5" stroke-linecap="round"/>
+      <path d="M-64 29h30M34 29h30" stroke="#0C0C0C" stroke-width="9" stroke-linecap="round"/>
+      <path d="M-64 29h30M34 29h30" stroke="#37A9FB" stroke-width="5" stroke-linecap="round"/>
+
+      <polygon points="-9,-124 -50,-90 -62,-40 -42,4 -20,-22 -1,-84" fill="#083DB5"/>
+      <polygon points="-9,-124 -50,-90 -62,-40 -42,4 -36,-58" fill="#37A9FB"/>
+      <polygon points="-9,-124 -50,-90 -36,-58" fill="#9BD4FE"/>
+      <polygon points="-9,-124 -50,-90 -62,-40 -42,4 -20,-22 -1,-84" fill="none" stroke="#0C0C0C" stroke-width="5" stroke-linejoin="round"/>
+
+      <polygon points="9,-124 50,-90 62,-40 42,4 20,-22 1,-84" fill="#079E92"/>
+      <polygon points="9,-124 50,-90 62,-40 42,4 36,-58" fill="#30E7D7"/>
+      <polygon points="9,-124 50,-90 36,-58" fill="#D6FAF7"/>
+      <polygon points="9,-124 50,-90 62,-40 42,4 20,-22 1,-84" fill="none" stroke="#0C0C0C" stroke-width="5" stroke-linejoin="round"/>
+      <g transform="translate(-20.48835 -174) scale(0.3)">
+        <path d="M26.645 2.59136C32.936 -2.08248 40.485 -0.0988238 45.4402 5.85951L46.9666 8.00839L62.3301 29.0288C65.3231 33.1238 71.3254 33.1246 74.3195 29.0305L89.6071 8.12548L91.3005 5.74179C96.2706 -0.119801 103.961 -1.90439 110.213 2.74023C116.504 7.41413 116.992 15.3687 112.982 22.029L111.455 24.1779L96.6518 45.6152C93.7679 49.7915 95.6221 55.6295 100.355 57.276L124.522 65.6828L127.263 66.5935C134.25 69.6159 138.287 76.5436 135.899 84.0591C133.496 91.6216 126.248 94.5539 118.814 92.7119L116.344 91.8916L91.8316 84.1196C87.0564 82.6055 82.1997 86.2128 82.131 91.3247L81.7801 117.426V120.372C81.1284 128.102 75.9328 134.168 68.2049 134.168C60.4287 134.168 55.4616 128.026 54.8777 120.227V117.571L54.5311 91.3297C54.4636 86.2177 49.6078 82.6093 44.8322 84.1221L20.4485 91.8467L17.7082 92.7574C10.3179 94.5121 3.07044 91.3335 0.682395 83.8181C-1.72053 76.2555 2.45746 69.5271 9.53028 66.5492L12.0002 65.7283L36.2979 57.2824C41.0313 55.637 42.8869 49.7997 40.0042 45.6227L25.2854 24.2956L23.5921 21.9119C19.6764 15.2668 20.3931 7.23624 26.645 2.59136Z" fill="#0C0C0C" stroke="#0C0C0C" stroke-width="20" stroke-linejoin="round"/>
+        <path d="M26.645 2.59136C32.936 -2.08248 40.485 -0.0988238 45.4402 5.85951L46.9666 8.00839L62.3301 29.0288C65.3231 33.1238 71.3254 33.1246 74.3195 29.0305L89.6071 8.12548L91.3005 5.74179C96.2706 -0.119801 103.961 -1.90439 110.213 2.74023C116.504 7.41413 116.992 15.3687 112.982 22.029L111.455 24.1779L96.6518 45.6152C93.7679 49.7915 95.6221 55.6295 100.355 57.276L124.522 65.6828L127.263 66.5935C134.25 69.6159 138.287 76.5436 135.899 84.0591C133.496 91.6216 126.248 94.5539 118.814 92.7119L116.344 91.8916L91.8316 84.1196C87.0564 82.6055 82.1997 86.2128 82.131 91.3247L81.7801 117.426V120.372C81.1284 128.102 75.9328 134.168 68.2049 134.168C60.4287 134.168 55.4616 128.026 54.8777 120.227V117.571L54.5311 91.3297C54.4636 86.2177 49.6078 82.6093 44.8322 84.1221L20.4485 91.8467L17.7082 92.7574C10.3179 94.5121 3.07044 91.3335 0.682395 83.8181C-1.72053 76.2555 2.45746 69.5271 9.53028 66.5492L12.0002 65.7283L36.2979 57.2824C41.0313 55.637 42.8869 49.7997 40.0042 45.6227L25.2854 24.2956L23.5921 21.9119C19.6764 15.2668 20.3931 7.23624 26.645 2.59136Z" fill="#FBF9F7"/>
+      </g>
+    </g>
+  <g transform="translate(82 301)" fill="#062D8F" stroke="#0C0C0C" stroke-width="10" stroke-linejoin="round"><path transform="translate(0 0)" d="M12 0H58L74 16V44L58 60H24V100H0V12ZM24 20H48L52 24V36L48 40H24Z"/><path transform="translate(83 0)" d="M30 0H56L86 100H61L55 80H31L25 100H0ZM36 60H50L43 32Z"/><path transform="translate(178 0)" d="M8 0H24V92L16 100H0V8Z"/><path transform="translate(211 0)" d="M12 0H58L74 16V40L63 51L78 100H53L41 60H24V100H0V12ZM24 20H48L52 24V36L48 40H24Z"/><path transform="translate(298 0)" d="M12 0H24V78H62V88L50 100H0V12Z"/><path transform="translate(369 0)" d="M30 0H56L86 100H61L55 80H31L25 100H0ZM36 60H50L43 32Z"/><path transform="translate(464 0)" d="M12 0H24L58 56V0H82V88L70 100H58L24 44V100H0V12Z"/><path transform="translate(555 0)" d="M12 0H52L80 28V72L52 100H0V12ZM24 22H44L56 34V66L44 78H24Z"/><path transform="translate(644 0)" d="M14 0H72V22H26V38H58L72 52V86L58 100H0V78H46V62H14L0 48V14Z"/></g>
+  <g transform="translate(82 292)" fill="url(#face)" stroke="#0C0C0C" stroke-width="10" stroke-linejoin="round" paint-order="stroke"><path transform="translate(0 0)" d="M12 0H58L74 16V44L58 60H24V100H0V12ZM24 20H48L52 24V36L48 40H24Z"/><path transform="translate(83 0)" d="M30 0H56L86 100H61L55 80H31L25 100H0ZM36 60H50L43 32Z"/><path transform="translate(178 0)" d="M8 0H24V92L16 100H0V8Z"/><path transform="translate(211 0)" d="M12 0H58L74 16V40L63 51L78 100H53L41 60H24V100H0V12ZM24 20H48L52 24V36L48 40H24Z"/><path transform="translate(298 0)" d="M12 0H24V78H62V88L50 100H0V12Z"/><path transform="translate(369 0)" d="M30 0H56L86 100H61L55 80H31L25 100H0ZM36 60H50L43 32Z"/><path transform="translate(464 0)" d="M12 0H24L58 56V0H82V88L70 100H58L24 44V100H0V12Z"/><path transform="translate(555 0)" d="M12 0H52L80 28V72L52 100H0V12ZM24 22H44L56 34V66L44 78H24Z"/><path transform="translate(644 0)" d="M14 0H72V22H26V38H58L72 52V86L58 100H0V78H46V62H14L0 48V14Z"/></g>
+  <g font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, 'Helvetica Neue', Arial, sans-serif" font-weight="700" font-size="25" letter-spacing="11" text-anchor="middle">
+    <text x="445" y="444" fill="#0C0C0C" stroke="#0C0C0C" stroke-width="7" stroke-linejoin="round">THE ROAD TO DUSK</text>
+    <text x="445" y="444" fill="#FBF9F7">THE ROAD TO DUSK</text>
+  </g>
+  <path d="M110 435h96M674 435h96" stroke="#0C0C0C" stroke-width="7" stroke-linecap="round"/>
+  <path d="M110 435h96M674 435h96" stroke="#EF8332" stroke-width="3" stroke-linecap="round"/>
+</svg>

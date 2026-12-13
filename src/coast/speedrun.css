@@ -1,0 +1,41 @@
+#run-clock, #run-board {
+  color: var(--cream,#fbf9f7); font: 600 13px/1.4 var(--sans, sans-serif);
+  font-variant-numeric: tabular-nums;
+}
+#run-clock {
+  position: fixed; z-index: 6; top: var(--gap,20px); right: var(--gap,20px);
+  background: #161420b8; border: 1px solid #fbf9f73b; border-radius: 99px;
+  padding: 6px 13px; cursor: pointer; letter-spacing: .035em;
+}
+#run-clock::before { content: '◷'; margin-right: 7px; color: #ffe0b7; }
+body:not([data-ui="walk"]) #run-clock { display:none }
+#run-board {
+  width: min(348px,78vw); max-height: 80dvh; box-sizing: content-box;
+  border: 1px solid #fbf9f73b; border-radius: 16px; background:#191720f5;
+  padding: clamp(14px,4vw,26px); box-shadow:0 16px 50px #110d0b55;
+}
+#run-board::backdrop { background: #110d0b50; }
+#run-board h2 { font: 500 28px/1.2 Georgia, serif; margin: 0 0 5px; }
+#run-board p { margin: 6px 0 12px; }
+#run-board output { color: #ffe0b7; font-size: 21px; }
+#run-board ol { padding: 0; list-style-position: inside; max-height: 29dvh; overflow: auto; }
+#run-board li { padding: 6px 3px; border-top: 1px solid #fbf9f722; }
+#run-board time { float:right; }
+#run-board li[data-current] { color: #ffe0b7; }
+#run-board form:not([hidden]), #run-board footer { display:flex; gap:8px; }
+#run-board input, #run-board button {
+  font:inherit; color:inherit; background:#fbf9f70e; padding:8px 12px;
+  border:1px solid #fbf9f750; border-radius:8px; min-width:0;
+}
+#run-board input { flex:1; user-select:text; }
+#run-board button { cursor:pointer; }
+#run-board button:hover { background:#fbf9f72b; }
+#run-board footer button:first-child { flex:1; background:#fbf9f7; color:#191720; }
+@media (max-width:520px) {
+  #run-clock { padding:5px 7px; font-size:11px; }
+  #run-clock::before { display:none; }
+  body:has(#run-clock) .adventure-objective { max-width:calc(100vw - 110px); }
+}
+#run-clock small { margin-left:6px; font-size:10px; opacity:.84; }
+#run-board footer button[data-armed] { background:#ffe0b7; }
+@media (max-width:520px) { #run-clock small { display:block; margin:0; } #run-clock small[hidden] { display:none; } }

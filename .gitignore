@@ -15,3 +15,14 @@ dist-sea/
 dist-map/
 dist-boards/
 .claude/
+.DS_Store
+.pairlands/
+.run-test-*/
+review/
+.env*
+*.sqlite*
+*.db*
+*.pem
+*.key
+*.mov
+*.webm

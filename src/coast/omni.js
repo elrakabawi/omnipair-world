@@ -66,7 +66,7 @@ const FACE_Z = TILE_D / 2 + 0.06; // its front face, bevel included
 // it stands BESIDE metres to the stone's land side, turned TURN toward the way
 const PIC = 3.0, PIC_H = PIC * 9 / 16, PIC_Y = 2.3, BEZEL = 0.16, BOARD_D = 0.14, BESIDE = 3.9, TURN = -0.32;
 
-export function createOmni(shared, { remember = true } = {}) {
+export function createOmni(shared, { remember = true, beaconUnlocked = () => false } = {}) {
   // where each stone stands: a few metres in from the way on the land side, facing back down the way he comes
   const stones = PRODUCTS.map((p, i) => {
     const z = p.z, x = wayX(z) + 3.6;
@@ -285,7 +285,8 @@ export function createOmni(shared, { remember = true } = {}) {
   }
   const save = () => { if (remember) try { localStorage.setItem(KEY, JSON.stringify(found)); } catch { /* storage off */ } };
   const allFound = () => found.every(Boolean);
-  let greatLevel = allFound() ? 1 : 0;
+  const lightBeacon = () => allFound() || beaconUnlocked();
+  let greatLevel = lightBeacon() ? 1 : 0;
 
   // things to walk into: [x, y, z, half sizes, yaw]
   const solid = [
@@ -310,7 +311,7 @@ export function createOmni(shared, { remember = true } = {}) {
       for (const b of all) {
         const s = b.i === G ? b : boards[b.i].spot;
         const d = Math.hypot(p.x - s.x, p.z - s.z);
-        const reach = b.i === G ? (allFound() ? NEAR_GREAT : 0) : NEAR;
+        const reach = b.i === G ? (lightBeacon() ? NEAR_GREAT : 0) : NEAR;
         if (d < reach && d < bestD) { best = b.i; bestD = d; }
       }
       return best;
@@ -330,7 +331,7 @@ export function createOmni(shared, { remember = true } = {}) {
     allFound,
     lit: () => greatLevel,
     update(dt) {
-      greatLevel += ((allFound() ? 1 : 0) - greatLevel) * (1 - Math.exp(-dt / 1.2));
+      greatLevel += ((lightBeacon() ? 1 : 0) - greatLevel) * (1 - Math.exp(-dt / 1.2));
       for (let i = 0; i < N; i++) shared.uOmni.value[i] = found[i] ? 1 : 0.42;
       shared.uOmni.value[G] = greatLevel;
     },

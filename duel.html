@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,height=device-height,initial-scale=1,viewport-fit=cover,user-scalable=no"/>
+<meta name="theme-color" content="#182442">
+<link rel="icon" href="data:,">
+<title>A Bell for Dawn · Pairlands</title>
+<style>
+html,body{margin:0;background:#14203b;overflow:hidden;touch-action:none;overscroll-behavior:none;color:#ffe9bc;font:18px Georgia,serif;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#loading{position:fixed;inset:44% auto auto;width:100%;text-align:center;letter-spacing:.15em}
+#read{position:absolute;left:-9999px}
+</style>
+</head>
+<body><canvas id="arena" aria-hidden="true"></canvas>
+<canvas id="ink" role="application" aria-label="A Bell for Dawn. Enter to begin or retry. Space to parry gold, Shift to dodge blue, J to counter. P pauses, M mutes."></canvas>
+<div id="loading">Casting the bell…</div><div id="read" aria-live="polite"></div>
+<script type="module" src="/src/duel/main.js"></script></body></html>

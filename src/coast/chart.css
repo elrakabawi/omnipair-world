@@ -1,0 +1,77 @@
+#omni-map.vellum {
+ --brown:#523429; --navy:#193847; --rind:#f2dba5; --gilt:#dcb373;
+ padding:max(5vh,env(safe-area-inset-top)) max(5vw,env(safe-area-inset-right)) max(5vh,env(safe-area-inset-bottom)) max(5vw,env(safe-area-inset-left));
+ z-index:90; color:var(--brown); background:#15182d8c; font:14px var(--sans);
+ overscroll-behavior:contain; transition:none; pointer-events:none
+}
+#omni-map.vellum.on {pointer-events:auto}
+#omni-map.vellum .folio{
+ width:min(1240px,100%);height:min(880px,100%);min-height:0;
+ display:grid;grid-template-rows:auto minmax(0,1fr) auto;overflow:hidden;
+ background:linear-gradient(135deg,#1d4553,#142535 45%,#203744);
+ box-shadow:0 15px 60px #140f23a8, inset 0 0 0 3px #172b34, inset 0 0 0 4px #dbb6787a;
+ box-sizing:border-box;border:1px solid #ecc27e; border-radius:13px;padding:0 9px
+}
+#omni-map.vellum header,#omni-map.vellum footer,.atlas-top,.plot-nav {display:flex;align-items:center;gap:12px}
+#omni-map.vellum header {padding:4px 7px;justify-content:space-between;height:56px;color:#ffebbe}
+#omni-map.vellum h2.map-title {font:italic normal clamp(23px,3vw,36px)/1.1 Georgia,serif;letter-spacing:-.03em;margin:0;white-space:nowrap}
+#omni-map.vellum .plot-title {position:absolute;left:50%;transform:translateX(-50%);font:600 12px/1.1 var(--sans);letter-spacing:.32em;color:#edca8d;text-transform:uppercase}
+#omni-map.vellum .plot-title:before,#omni-map.vellum .plot-title:after {content:'✦';font-size:12px;margin:0 18px}
+#omni-map.vellum button {background:transparent;display:inline-flex;align-items:center;justify-content:center;min-width:42px;min-height:42px;gap:6px;border:none;border-radius:5px;cursor:pointer;color:inherit;font:600 14px var(--sans);padding:5px 9px;touch-action:manipulation}
+#omni-map.vellum button:hover:not(:disabled),#omni-map.vellum button:focus-visible,#omni-map.vellum [aria-expanded=true] {background:#ce955139;outline:1px solid #bd814a}
+#omni-map.vellum svg:not(.hat-mark svg) {width:21px;height:21px}
+#omni-map.vellum .map-close {width:44px;height:44px;border-radius:50%;border:1px solid #f1ca8855}
+#omni-map.vellum .sheet {position:relative;min-width:0;min-height:0;height:100%;isolation:isolate;overflow:hidden;box-shadow:0 0 0 1px #86603d}
+#omni-map.vellum .sheet:after {content:'';position:absolute;inset:5px;border:1px solid #7740156b;outline:1px solid #8244234a;outline-offset:3px;box-shadow:0 0 21px #65300b9c,inset 0 0 48px #86481045;pointer-events:none}
+#omni-map.vellum canvas {position:absolute;width:100%;height:100%;inset:0;display:block;touch-action:none;cursor:crosshair}
+#omni-map.vellum canvas:active{cursor:grabbing}
+.plot-rose{position:absolute;left:3%;bottom:6%;width:clamp(85px,min(20vw,22vh),200px);aspect-ratio:1;pointer-events:none;background:center bottom/93% 93% no-repeat url('/brand/pilot-rose.jpg');mix-blend-mode:multiply;font:bold 15px/1 Georgia,serif;text-align:center;color:#90342a}
+.plot-controls {position:absolute;right:16px;bottom:16px;display:flex;flex-flow:column;gap:3px;padding:3px;border-radius:6px;border:1px solid #8f673c;background:#fde8b8e8;box-shadow:0 3px 9px #51290633}
+#omni-map.vellum .plot-controls button{min-width:44px;min-height:44px;border-radius:3px}
+#omni-map.vellum .plot-controls button+button{border-top:1px solid #92663b55}
+#omni-map.vellum footer{font:500 13px var(--sans);color:#f8e6c5;height:45px;padding:0 6px;justify-content:space-between}
+#omni-map.vellum [hidden]{display:none!important}
+.plot-scale{display:block;position:relative;text-align:center;font-size:11px;color:#ffebbd;border-bottom:1px solid currentColor;padding-bottom:2px}
+.plot-scale:before,.plot-scale:after{content:'';position:absolute;bottom:0;height:6px;width:1px;background:currentColor}
+.plot-scale:before{left:0}.plot-scale:after{right:0}
+#omni-map.vellum .plot-index,#omni-map.vellum .plot-nav {position:absolute;color:#422e24;background:linear-gradient(112deg,#e9c88b,#fff0ca 56%,#f0d79e);border:1px solid #835630;box-shadow:0 6px 23px #40263140,inset 0 0 0 3px #fbdda49c,inset 0 0 0 4px #8a5d3659;border-radius:6px;z-index:1}
+.plot-index{right:14px;top:12px;width:min(330px,calc(100% - 28px));max-height:calc(100% - 24px);overflow:auto;overscroll-behavior:contain;padding:14px 12px;box-sizing:border-box}
+.plot-index h3 {font:italic 21px Georgia;margin:0 0 9px;color:var(--navy)}
+.plot-index p{margin:6px 0 12px;font:italic 15px Georgia}
+.plot-index .stamps {display:flex;justify-content:space-around;gap:2px}
+#omni-map .plot-index .stamps button{padding:0;min-width:0;flex:1;min-height:0;aspect-ratio:1;border:1px solid transparent}
+#omni-map .plot-index .stamps button:disabled{border:1px dashed #825d407f;border-radius:50%;cursor:auto}
+#omni-map .plot-index .pilot-seal{width:100%;height:100%}
+#omni-map .plot-index button[data-place]{display:flex;width:100%;text-align:left;justify-content:space-between;min-height:44px;border-top:1px solid #89562c5c;border-radius:0;font:600 14px var(--sans);padding:5px 3px}
+#omni-map .plot-index button small{flex:none;font-weight:500}
+#omni-map .plot-nav {bottom:16px;left:50%;transform:translateX(-50%);padding:5px 8px;max-width:calc(100% - 190px);min-height:50px;width:max-content;gap:6px}
+#omni-map .plot-nav strong {display:block;font:bold italic 18px Georgia}
+#omni-map .plot-nav div {padding:4px 6px}
+#omni-map .plot-nav span{display:block;font:italic 14px Georgia;margin-top:4px}
+#omni-map .plot-nav button{background:#fff0bc82;border:1px solid #8e67373d}
+#omni-map .plot-nav button:last-child{font-size:20px;background:none;border:0}
+body.pilot-open :is(#shore-touch,#adventure-hud,#run-clock,#pilot-map,#before-the-tide,#shore-score,#omni-hud) {visibility:hidden!important;pointer-events:none!important}
+@media(max-width:750px),(max-height:540px){
+ #omni-map.vellum{padding:max(2px,env(safe-area-inset-top)) max(3px,env(safe-area-inset-right)) max(3px,env(safe-area-inset-bottom)) max(3px,env(safe-area-inset-left))}
+ #omni-map.vellum .folio{border-radius:9px;padding:0 5px}
+ #omni-map.vellum .plot-title{display:none}
+ #omni-map.vellum h2.map-title{font-size:22px}
+ #omni-map.vellum header{height:46px;padding:0 4px;gap:4px}
+ #omni-map.vellum footer{height:43px;padding:0 6px;gap:6px;font-size:12px}
+ #omni-map.vellum .hat-mark{width:50px}
+ #omni-map.vellum .atlas-top{margin-left:auto;gap:4px}
+ .plot-rose{width:68px;font-size:10px}
+ .plot-controls{right:9px;bottom:10px;padding:1px;gap:0}
+ #omni-map.vellum .plot-nav{left:9px;bottom:10px;transform:none;max-width:calc(100% - 86px);padding:4px;gap:1px}
+ #omni-map.vellum .plot-nav button{min-width:38px;padding:4px 5px;font-size:13px}
+ #omni-map.vellum .plot-nav strong{font-size:15px}
+ #omni-map.vellum .plot-nav span{font-size:13px}
+}
+@media(max-width:490px){
+ .atlas-top span{display:none}
+ #omni-map .plot-nav{flex-wrap:wrap}
+ #omni-map .plot-nav div{flex-basis:57%;flex-grow:1}
+ #omni-map .plot-nav button:last-child{margin-left:auto}
+ #omni-map.vellum footer button{padding:0 3px;font-size:12px}
+}
+@media(max-height:305px){.plot-controls{flex-direction:row}}

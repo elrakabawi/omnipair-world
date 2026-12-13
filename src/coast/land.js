@@ -1,3 +1,4 @@
+import { islandHeight } from './archipelago.js'
 // The coast's ground: a long headland of meadow running north into the sea, walked along its clifftop. To the west
 // the cliff falls sheer to a shelf of broken rock and the open sea, where the sun is going down; to the east the
 // meadow rolls down to a beach. Off the west cliff stand the sea stacks and the arch (arch.js). Water lies at
@@ -18,12 +19,14 @@ const smin = (a, b, k) => { const h = Math.max(0, Math.min(1, 0.5 + 0.5 * (b - a
 /** The clifftop's edge at each z: he walks it north, toward -z, with the sea on his left. */
 export const edgeX = (z) => 22 * Math.sin(z / 120) + 9 * Math.sin(z / 41 + 1.3);
 /** The way along the top, a few strides in from the edge. */
-export const wayX = (z) => edgeX(z) + 9 + 2.5 * Math.sin(z / 23);
+export const wayX = (z) => edgeX(z) + 9 + 2.5 * Math.sin(z / 23) + 11.5*sstep(280,319,z);
 const topH = (z) => 34 + 9 * Math.sin(z / 170 + 0.6) + 4 * noise(z / 60, 3.3);
 export const START = { x: wayX(300), z: 300 };
 /** The end of the headland, where the great beacon stands. */
 export const POINT = { x: wayX(-150), z: -150 };
 const NORTH = -205; // the headland ends in the sea here
+/** Summer Isle: a small island off the east beach, reached by boat in the campaign. Its z radius is r / 1.2. */
+export const ISLE = { x: 262, z: 150, r: 46 };
 
 /** The sea arch and the stacks off the west cliff. The arch itself is a made thing (arch.js); its feet are here.
  *  It stands on the sun's bearing from the way at z = -40, so from the path the sunset shows through its opening. */
@@ -37,12 +40,20 @@ const STACKS = [
 ];
 
 /** Height at (x, z), and in out[1] how much of it is cliff or stack (0..1). */
-function rawHeight(x, z, out) {
+function rawHeight(x, z, out, campaign) {
   const d = x - edgeX(z);
   let top = topH(z);
   // the meadow: level near the edge, rolling down to the east, with swells and hollows
   let h = top - 0.13 * Math.max(0, d - 14) - 0.0009 * Math.max(0, d - 14) ** 2;
   h += 3.5 * noise(x / 70 + 1.7, z / 70) * sstep(16, 60, d) + 0.6 * noise(x / 13, z / 13 + 4) * sstep(4, 20, d);
+  if (campaign) {
+    // Open dunes in the south, stepped banks behind the central trail, a slate ridge on the point.
+    const dunes = sstep(160, 215, z) * sstep(14, 29, d) * (1 - sstep(57, 78, d));
+    const terraces = sstep(-75, -54, z) * (1 - sstep(135, 163, z));
+    const bank = (2.4 * sstep(18, 23, d) + 3.0 * sstep(30, 36, d)) * (1 - sstep(47, 69, d));
+    const ridge = (1 - sstep(-130, -80, z)) * sstep(16, 30, d) * (1 - sstep(38, 63, d));
+    h += dunes * (1.4 + 1.4 * noise(x / 10, z / 18)) + terraces * bank + 5.0 * ridge;
+  }
   // the cliff: sheer to the west of the edge, broken into buttresses and gullies
   const bite = 5 * noise(z / 19 + 2, 0.7) + 3 * noise(z / 7, 4.1);
   const over = -(d + bite);
@@ -63,7 +74,42 @@ function rawHeight(x, z, out) {
   if (north > -40) h = smin(h, top - Math.max(0, north + 40) * 1.9 + 4 * noise(x / 15, 1.1), 6);
   // the east shore: a beach where the meadow meets the sea
   const shore = d - 135 - 30 * noise(z / 90, 6.2);
+  // A walkable strand at the two campaign piers. Blend to wet sand before
+  // reaching the waterline, keeping the ocean contour and landing grid.
+  if (campaign && shore < 0 && z>75 && x>28) {
+    // Follow a straight fall line inland from the mooring. A local shoreline
+    // wiggle must not propagate along the climb as a transverse ridge.
+    const bay=sstep(36,12,Math.abs(z-106));
+    const head=sstep(30,10,Math.abs(z-182))*sstep(68,112,x);
+    const run=Math.max(0,Math.min(157.42-x,-shore+Math.max(0,147-x)));
+    const strand=1.24+.386*run;
+    h+=(smin(h,strand,4.8)-h)*bay*sstep(28,52,x);
+    if(head>0) h+=(smin(h,1.19-shore*.309,4)-h)*head;
+  }
   if (shore > 0) h = smin(h, 1.2 - shore * 0.08, 4);
+  // Let the skiff draw alongside the quay. Carve a small deep-water inlet
+  // off the walking grade. Taper exposed cliffs into the flanking coves.
+  if (campaign && z>29 && z<148 && x>80) {
+    const delta=Math.abs(z-106);
+    const inlet=sstep(20,6,delta);
+    if(x>157.42)h-=inlet*Math.min(3,(x-157.42)*.32);
+    const headland=sstep(29,52,z)*sstep(148,134,z)*(1-sstep(18,9,delta));
+    if(headland>0 && shore<0){
+      const fan=1.2-shore*(.62+.22*noise(z/11,x/8));
+      h+=headland*(smin(h,fan,2)-h);
+    }
+  }
+  // Summer Isle, the campaign's island in the east sea: a sand ring, then a meadow plateau
+  if (campaign) {
+    const ir = Math.hypot(x - ISLE.x, (z - ISLE.z) * 1.2) * (1 + 0.1 * noise(x / 14 + 9, z / 14));
+    const isle = -1.6 + 3.2 * sstep(ISLE.r * 1.3, ISLE.r * 0.95, ir) + 8.5 * sstep(ISLE.r * 0.95, ISLE.r * 0.5, ir)
+      + 2.2 * noise(x / 18 + 5, z / 18) * sstep(ISLE.r * 0.8, ISLE.r * 0.3, ir);
+    if (isle > h) {
+      const grade=1.37+.414*(x-218.5);
+      const path=sstep(16,5,Math.abs(z-151))*sstep(217,222,x)*sstep(245,239,x);
+      h=isle+path*(smin(isle,grade,1.48)-isle);
+    }
+  }
   // stacks: steep stumps of the same rock standing in the sea
   let stack = 0;
   for (const s of STACKS) {
@@ -88,7 +134,21 @@ function rawHeight(x, z, out) {
   // and the map's own edge sinks into the sea
   const edge = EXTENT - Math.pow(x ** 4 + z ** 4, 0.25);
   h = smin(h, 0.5 * (edge - 30), 10);
-  out[0] = h; out[1] = Math.max(cliff, stack);
+  if(campaign && z>150 && x<190){
+    const u=x-wayX(z),bank=8.55+1.7*Math.sin(z*.17)+2*sstep(287,278,z);
+    const crest=20+9*sstep(263,310,z)+3*Math.cos(z*.057)+2*noise(x/28,z/32);
+    const bluff=crest+0.38*noise(x/5,z/7)+sstep(3,17,u)*(3*Math.sin(z*.098+1)+3+1.6*noise(x/10,z/12))
+       -Math.max(0,-u-bank)*2.55-.0026*Math.max(0,u-13)**2;
+    const terrace = sstep(14,7,Math.abs(z-283))*sstep(15,7,Math.abs(u));
+    let south=bluff+(21.55+.058*(z-283)-bluff)*terrace-Math.max(0,z-335)*.66;
+    // A long walkable grade into the bowl courtyard, shared by render and collision.
+    const font=sstep(15,4,Math.hypot(1.28*u,z-245));
+    south+=(21.01-south)*font;
+    const slope=sstep(7,22,Math.abs(u));
+    south+=slope*Math.min(0,-.4*Math.max(0,u-108)-south)*sstep(93,142,u);
+    h+= (Math.max(-9,south)-h)*sstep(151,213,z)*sstep(190,157,x);
+  }
+  out[1] = Math.max(cliff, stack); if(campaign) h = islandHeight(x,z,h,out); out[0] = h;
   return h;
 }
 
@@ -96,13 +156,13 @@ const N = LAND_RES;
 const heights = new Float32Array(N * N);
 const land = new Uint8Array(N * N * 4); // r rock, g cliff or stack, b how level, a shore (wet)
 const at = (i) => -EXTENT + (i / (N - 1)) * 2 * EXTENT;
-export async function prepareLand(pause) {
+export async function prepareLand(pause, { campaign = false } = {}) {
   const out = [0, 0];
   for (let j = 0; j < N; j++) {
     if (pause && j % 24 === 0) await pause(0.8 * j / N);
     const z = at(j);
     for (let i = 0; i < N; i++) {
-      heights[i + j * N] = rawHeight(at(i), z, out);
+      heights[i + j * N] = rawHeight(at(i), z, out, campaign);
       land[(i + j * N) * 4 + 1] = Math.round(255 * out[1]);
     }
   }
@@ -170,6 +230,25 @@ export function heightAt(x, z) {
   const i = Math.floor(fx), j = Math.floor(fz), tx = fx - i, tz = fz - j;
   const a = heights[i + j * N], b = heights[i + 1 + j * N], c = heights[i + (j + 1) * N], d = heights[i + 1 + (j + 1) * N];
   return (a + (b - a) * tx) * (1 - tz) + (c + (d - c) * tx) * tz;
+}
+/** Walking along x from (x, z) in direction dir (+1 east, -1 west): the last dry spot before the water, `back`
+ *  metres inland, and a spot of open water a few metres out where a boat can lie. */
+export function landing(x, z, dir, back = 2.5) {
+  for (let i = 0; i < 420; i++, x += dir) {
+    if (heightAt(x, z) < 1.2) return { x: x - dir * back, z, water: { x: x + dir * (z===182?11:z===106?6:7), z } };
+  }
+  return { x, z, water: { x: x + dir * (z===182?11:z===106?6:7), z } };
+}
+let docked = null;
+/** The campaign's three docks, found on the prepared ground: the shore's east beach, Summer Isle's west beach and
+ *  Terrace Landing further north on the east beach. */
+export function docks() {
+  docked ??= {
+    shore: { name: 'Shore dock', ...landing(wayX(182), 182, 1) },
+    isle: { name: 'Summer Isle pier', ...landing(ISLE.x - 12, ISLE.z, -1) },
+    terrace: { name: 'Terrace Landing', ...landing(wayX(106), 106, 1) },
+  };
+  return docked;
 }
 /** [rock, cliff] at (x, z), each 0..1. */
 export function landAt(x, z) {
@@ -240,7 +319,7 @@ export function createLand(shared) {
   const shade = new THREE.Scene();
   shade.add(caster);
 
-  function heightField(cells = 512, half = EXTENT) {
+  function heightField(cells = 1024, half = EXTENT) {
     const out = new Float32Array((cells + 1) * (cells + 1));
     for (let col = 0; col <= cells; col++) {
       for (let row = 0; row <= cells; row++) {

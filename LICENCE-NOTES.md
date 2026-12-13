@@ -1,3 +1,12 @@
+# Pairlands credits and licences
+
+This branch builds on the original Omnipair World scene. Its original component and attribution notes follow below. References there to the absence of sounds and external pictures concern that earlier scene.
+
+- The game contains Omnipair marks and Dusk artwork. Those retain their respective owners’ rights. See [source credits](public/CREDITS.md).
+- The campaign includes original procedural characters, painted memories, chart decorations, island art and an event score. The compass rose and discovery stamp sheet were generated for this game with Higgsfield Soul Cinema.
+- The six approved dialogue recordings in `public/voices/` were generated from original game text using ElevenLabs. They are included as game audio. No model, voice credentials or right to impersonate a speaker is provided. See [ElevenLabs publication terms](https://elevenlabs.io/docs/help-center/legal/can-i-publish-the-content-i-generate-on-the-platform).
+- The older CC0 artwork declaration below does not cover new campaign illustrations, third-party marks or voice recordings. The code licence and bundled third-party notices remain in effect.
+
 # Licence notes: Omnipair World
 
 Omnipair World is a remix of `blendi/oil-paint`. Its own parts are listed first.

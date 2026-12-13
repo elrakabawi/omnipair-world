@@ -14,13 +14,20 @@ const bool = (s) => !['0', 'false', 'off', 'no'].includes(s);
 // kind: 'choice' (one of choices), 'toggle' (on or off), 'range' (min..max by step; show(v) is its reading)
 export const SETTINGS = [
   { key: 'quality', group: 'Picture', label: 'Quality', kind: 'choice', choices: [['high', 'High'], ['medium', 'Medium'], ['low', 'Low']], value: 'high', url: 'quality', parse: (s) => s },
-  { key: 'dither', group: 'Picture', label: 'Dither', kind: 'toggle', value: true, url: 'dither', parse: bool },
+  { key: 'dither', group: 'Picture', label: 'Dither', kind: 'toggle', value: false, url: 'dither', parse: bool },
   { key: 'pattern', group: 'Picture', label: 'Dither pattern', kind: 'choice', choices: [[8, 'Bayer 8×8'], [16, 'Bayer 16×16']], value: 8, url: 'dmatrix', parse: (s) => (num(s) > 8 ? 16 : 8) },
   { key: 'ditherSize', group: 'Picture', label: 'Dither size', kind: 'choice', choices: [[1, '1'], [2, '2'], [3, '3']], value: 2, url: 'dsize', parse: num },
   { key: 'relief', group: 'Picture', label: 'Paint relief', kind: 'choice', choices: [[0, 'Flat'], [0.5, 'Normal'], [1, 'Thick']], value: 0.5, url: 'impasto', parse: num },
+  { key: 'captureMouse', group: 'Camera', label: 'Capture mouse', kind: 'toggle', value: true },
   { key: 'sensitivity', group: 'Camera', label: 'Mouse sensitivity', kind: 'range', min: 0.25, max: 3, step: 0.05, value: 1, show: (v) => `${v.toFixed(2)}×`, url: 'sens', parse: num },
+  { key: 'shake', group: 'Camera', label: 'Camera shake', kind: 'range', min: 0, max: 100, step: 5, value: 45, show: v => v ? v + '%' : 'Off', url: 'shake', parse: num },
   { key: 'invertY', group: 'Camera', label: 'Invert Y', kind: 'toggle', value: false, url: 'invert', parse: bool },
   { key: 'fov', group: 'Camera', label: 'Field of view', kind: 'range', min: 40, max: 70, step: 1, value: 46, show: (v) => `${v}°`, url: 'fov', parse: num },
+  { key: 'infiniteStamina', group: 'Gameplay', label: 'Infinite stamina', kind: 'toggle', value: false },
+  { key: 'voice', group: 'Sound', label: 'Character voices', kind: 'toggle', value: true },
+  { key: 'ambience', group: 'Sound', label: 'Coastal ambience', kind: 'range', min: 0, max: 100, step: 5, value: 45, show: v => v ? v + '%' : 'Off' },
+  { key: 'effects', group: 'Sound', label: 'Sound effects', kind: 'range', min: 0, max: 100, step: 5, value: 60, show: v => v ? v + '%' : 'Off' },
+  { key: 'musicVolume', group: 'Sound', label: 'Music volume', kind: 'range', min: 0, max: 100, step: 5, value: 35, show: (v) => v ? `${v}%` : 'Off' },
 ];
 const DEF = Object.fromEntries(SETTINGS.map((s) => [s.key, s]));
 
@@ -28,11 +35,17 @@ const CONTROLS = [
   ['Move', 'W A S D, arrows', 'Left stick'],
   ['Sprint', 'Shift', 'L3 or RB'],
   ['Walk slowly', 'Alt, Caps Lock', 'Tilt the stick less'],
+  ['Slide while running', 'C', ''],
   ['Jump', 'Space', 'A'],
-  ['Look', 'Click, then mouse', 'Right stick'],
-  ['Strafe', 'F, right mouse', 'LT'],
+  ['Look', 'Click the world, move mouse, Esc releases', 'Right stick'],
+  ['Strafe', 'F', 'LT'],
   ['Zoom', 'Wheel', 'D-pad up and down'],
-  ['Read a stone', 'E', ''],
+  ['Interact', 'E', ''],
+  ['Toggle music', 'N', ''],
+  ['Attack', 'Left click or R', ''],
+  ['Dodge roll', 'Q', 'B'],
+  ['Shield / timed parry', 'Right click or C', 'LB'],
+  ['Sword / staff', '1 / 2', ''],
   ['Map', 'M', ''],
   ['Goals', 'J', ''],
   ['Options', 'O, Esc', ''],
@@ -52,7 +65,7 @@ export function loadSettings({ remember = true, search = location.search, auto =
   const q = new URLSearchParams(search);
   const values = {};
   for (const s of SETTINGS) {
-    const fromUrl = q.has(s.url) ? s.parse(q.get(s.url)) : undefined;
+    const fromUrl = s.url && q.has(s.url) ? s.parse(q.get(s.url)) : undefined;
     values[s.key] = fromUrl ?? (s.key in stored ? stored[s.key] : undefined) ?? auto(s.key) ?? s.value;
   }
   return {
@@ -173,9 +186,9 @@ export function createOptionsUi({ settings, apply, actions, onOpen, twoStep }) {
     return b;
   };
   action('Travel', 'Back to where you woke', 'Respawn', actions.respawn);
-  action('Travel', 'The headland from above', 'Open map', actions.map);
+  action('Travel', 'Charted waters and pins', 'Open map', actions.map);
   action('Travel', 'Things to do', 'Open goals', actions.goals);
-  const reset = action('Progress', 'Forget every goal and stone', 'Reset progress', () => {});
+  const reset = action('Progress', 'Forget goals, stones, gear and journey', 'Reset progress', () => {});
   twoStep(reset, actions.reset);
 
   const sheet = el('section', 'opt-group opt-controls', `<h3>Controls</h3>

@@ -1,0 +1,305 @@
+/* Keep the two thumbs out of the central aiming area. All in-play coordinates
+   refer to the usable viewport. Left and right cutouts can change independently. */
+body:not(.shore-fingers) :is(#shore-touch,.finger-guide), #shore-touch button[hidden], #shore-touch[hidden],
+#shore-touch:not(.armed) :is([data-act=attack],[data-act=shield],[data-act=swap]),
+#shore-touch.magic [data-act=attack] svg:first-child,
+#shore-touch.magic [data-act=swap] svg:nth-child(2),
+#shore-touch:not(.magic) :is([data-act=attack],[data-act=swap]) svg:last-child,
+.shore-fingers.crossing #shore-touch :is([data-act=move],.shore-actions,.shore-warning,.look-cue),
+.shore-fingers.crossing #adventure-hud :is(.adventure-bottom,.adventure-reticle) { display:none }
+
+.shore-fingers #view canvas, #shore-touch button {
+  touch-action:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent;
+  user-select:none; -webkit-user-select:none;
+}
+.shore-fingers {
+  --finger:clamp(45px,13vmin,66px);
+  --west:max(12px,calc(env(safe-area-inset-left) + 5px));
+  --east:max(12px,calc(env(safe-area-inset-right) + 5px));
+  --south:max(9px,calc(env(safe-area-inset-bottom) + 3px));
+  --north:max(8px,calc(env(safe-area-inset-top) + 3px));
+  --inland:calc(100vw - var(--east) - var(--west));
+  --pad-base:calc(var(--south) + clamp(6px,3.5dvh,34px));
+  --stick:calc(2.42 * var(--finger));
+  --tool:44px;
+  --tools:calc(2 * var(--tool) + 5px);
+  --info:min(32vw,304px);
+  --vitals:min(335px,calc(var(--inland) - 7.1 * var(--finger)));
+  overscroll-behavior:none;
+}
+#shore-touch {
+  position:fixed; inset:0; z-index:5; pointer-events:none;
+  --stone:linear-gradient(150deg,#332b42aa,#121229b8);
+}
+#shore-touch button {
+  display:grid; place-items:center; position:absolute; box-sizing:border-box;
+  pointer-events:auto; width:var(--finger); height:var(--finger); padding:0;
+  appearance:none; color:#fff4d9; border-radius:50%; border:1px solid #fff0c58f;
+  background:var(--stone); box-shadow:0 2px 7px #100c233d,inset 0 0 0 3px #100c231f;
+}
+#shore-touch svg, .finger-guide svg {
+  width:49%; height:49%; fill:none; stroke:currentColor; stroke-width:1.7;
+  stroke-linecap:round; stroke-linejoin:round; pointer-events:none;
+}
+#shore-touch button > * { pointer-events:none; grid-area:1/1 }
+#shore-touch button.down:not([data-act=move]) { color:#21172a; background:#ffe4aa; box-shadow:0 0 14px #ffdc8a99 }
+#shore-touch [data-act=move] {
+  left:calc(var(--west) + clamp(3px,3.5vw,55px)); bottom:var(--pad-base);
+  width:var(--stick); height:var(--stick); border-color:#ffefd689;
+  background:radial-gradient(circle,#18152877 0 48%,#f4da977a 49%,#18152840 51% 100%);
+}
+#shore-touch [data-act=move] svg { width:100%; height:100%; stroke-width:.47; opacity:.88 }
+#shore-touch [data-act=move] i {
+  width:34%; height:34%; border-radius:50%; background:#fff0cdb3; border:1px solid #ffefd6;
+  box-shadow:0 2px 8px #100c234d,inset 0 0 0 4px #fff3;
+}
+#shore-touch [data-act=move] small:not(:empty) {
+  position:absolute; bottom:calc(100% + 7px); border-radius:12px; padding:2px 9px;
+  font:600 11px/1.25 var(--sans); color:#fff1d2; background:#18162cba;
+}
+#shore-touch [data-act=move].fast { border-color:#ffdf8f; box-shadow:0 0 10px #ffdc8a80,inset 0 0 5px #fff0ac85 }
+#shore-touch [data-act=move].fast i { background:#ffde94; border-color:#fff6c8 }
+#shore-touch .look-cue {
+  position:absolute; display:flex; align-items:center; gap:6px; top:44%; right:25%;
+  font:600 12px/1.3 var(--sans); color:#fff6dd; text-shadow:0 2px 4px #141325;
+  border-block-end:1px solid #fff0bc88; padding:3px 7px;
+  background:linear-gradient(90deg,transparent,#211b328a 10% 90%,transparent);
+}
+#shore-touch .look-cue[hidden], #shore-touch:has([data-act=use]:not([hidden])) .look-cue { display:none }
+#shore-touch .look-cue svg { width:18px; height:18px }
+
+/* Concentric arc around the attack button. The swap shows the other item. */
+#shore-touch .shore-actions {
+  position:absolute; right:calc(var(--east) + clamp(0px,1vw,20px)); bottom:var(--pad-base);
+  font-size:var(--finger);
+}
+#shore-touch .shore-actions button { font:inherit }
+#shore-touch [data-act=jump] { right:0; bottom:1.53em }
+#shore-touch [data-act=sprint] { right:.17em; bottom:.08em }
+#shore-touch [data-act=dodge] { right:1.44em; bottom:0 }
+#shore-touch [data-act=shield] { right:2.52em; bottom:.83em }
+#shore-touch [data-act=swap] { right:2.38em; bottom:2.04em }
+#shore-touch [data-act=swap] svg:first-child { width:81%; height:81%; stroke-width:1.1; color:#f5ce90 }
+#shore-touch [data-act=attack] {
+  right:1.08em; bottom:1.14em; height:1.28em; width:1.28em;
+  background:linear-gradient(145deg,#ffedc6eb,#dea65aca); color:#302334; border-color:#ffedbd;
+  box-shadow:0 3px 12px #25162d4f,inset 0 0 0 3px #8c53274f,inset 0 0 0 4px #fff4c6ac;
+}
+#shore-touch.magic [data-act=attack] { background:linear-gradient(145deg,#dfede3ed,#6dcac3de); border-color:#f4ffec }
+#shore-touch :is([data-act=dodge],[data-act=shield])::after {
+  content:""; position:absolute; inset:0; border-radius:50%;
+  background:conic-gradient(#12102088 var(--cooldown,0%),transparent 0);
+}
+#shore-touch .recovering:not(.down) svg { opacity:.64 }
+#shore-touch .shore-actions button.ready-now {
+  border-color:#fff5c9; outline:2px solid #fff2bc; outline-offset:2px;
+  color:#ffe49f; background:#332039de; box-shadow:0 0 13px #ffc063, inset 0 0 9px #ffbc5e77;
+}
+#shore-touch [data-act=use] {
+  right:calc(var(--east) + 1vw); bottom:calc(var(--pad-base) + 3.22 * var(--finger));
+  display:flex; flex-direction:row-reverse; align-items:center; justify-content:flex-start; gap:8px;
+  width:clamp(178px,calc(3.68 * var(--finger)),215px); height:calc(1.06 * var(--finger));
+  padding:4px 5px 4px 13px; font:600 13px/1.17 var(--sans); text-align:right;
+  border-radius:40px; background:linear-gradient(100deg,#1a132ab8,#22172ce8); border-color:#f7d18dba;
+}
+#shore-touch [data-act=use] span { text-wrap:balance }
+#shore-touch [data-act=use] svg { width:34px; height:34px; color:#2c1d29; flex:none; background:#ffe4a6; border-radius:50%; padding:6px; box-sizing:border-box }
+#shore-touch [data-act=use]:disabled { pointer-events:none; background:#21182db8; border-color:transparent; justify-content:center; text-align:center; padding:4px 10px }
+#shore-touch [data-act=use]:disabled svg { display:none }
+.shore-fingers.crossing #shore-touch [data-act=use] { right:var(--east); bottom:var(--pad-base); width:146px }
+#shore-touch .shore-warning {
+  position:absolute; bottom:calc(var(--south) + 57px); left:calc((100% + var(--west) - var(--east)) / 2); transform:translateX(-50%);
+  box-sizing:border-box; width:max-content; max-width:calc(var(--vitals) - 2vw - 4px); text-align:center; border-radius:16px;
+  color:#ffedc3; font:700 14px/1.2 var(--sans); text-shadow:0 1px 4px #160d20;
+  background:linear-gradient(90deg,transparent,#161025c9 14% 86%,transparent); padding:4px 14px;
+}
+#shore-touch .shore-warning:empty { display:none }
+
+
+/* Clock and utilities occupy two predictable rows. Reserve room for the
+   practice status and longer elapsed times, with or without the journal. */
+body.shore-fingers #run-clock {
+  box-sizing:border-box; top:var(--north); right:var(--east); height:var(--tool); width:var(--tools);
+  font-size:12px; padding:3px; line-height:1.2; letter-spacing:0;
+}
+body.shore-fingers #run-clock small[hidden] { display:none }
+#shore-touch .shore-tools {
+  display:flex; position:absolute; top:calc(var(--north) + var(--tool) + 5px);
+  right:var(--east); gap:5px;
+}
+#shore-touch .shore-tools button, body.shore-fingers :is(#music-switch,#memory-book) {
+  width:var(--tool); height:var(--tool); box-sizing:border-box;
+  background:#171325a8; border:1px solid #fff0c565; color:#fff1d2;
+}
+#shore-touch .shore-tools button { position:relative }
+body.shore-fingers :is(#music-switch,#memory-book) { right:calc(var(--east) + var(--tools) + 5px); top:var(--north) }
+body.shore-fingers #memory-book { top:calc(var(--north) + var(--tool) + 5px) }
+.shore-fingers :is(#memory-book,#music-switch,#run-clock,#spoken) { touch-action:manipulation }
+
+/* A skiff bypasses the walking HUD update. Its data-ui value can remain
+   "options" until landing, so follow the live touch menu state here. */
+body.shore-fingers.crossing:has(#shore-touch:not([hidden])) #run-clock { display:block }
+body.shore-fingers.crossing:has(#shore-touch:not([hidden])) #music-switch { display:flex }
+body.shore-fingers.crossing:has(#shore-touch[hidden]) :is(#run-clock,#music-switch,#memory-book) { display:none }
+
+/* When a speaker or memory takes the quest's place, keep the direction,
+   puzzle response and any live loan or stake visible below the line. */
+.shore-fingers #adventure-hud :is(.adventure-keys,.adventure-slots,.adventure-prompt,.adventure-combat-cue) { display:none }
+.shore-fingers #adventure-hud .adventure-objective {
+  box-sizing:border-box; top:var(--north); left:var(--west); padding:5px 9px;
+  width:var(--info); max-width:none; font-size:12px; line-height:1.28;
+  background:linear-gradient(95deg,#17152cb8,#24172c94 77%,transparent);
+}
+.shore-fingers #adventure-hud .adventure-title { font-size:clamp(17px,2vw,22px); line-height:1.22 }
+.shore-fingers #adventure-hud .adventure-region { font-size:10px; letter-spacing:.075em }
+.shore-fingers #adventure-hud :is(.adventure-task,.adventure-pack,.adventure-position,.adventure-bearing) {
+  margin-top:3px!important; font-size:12px; width:auto; max-width:none;
+}
+.shore-fingers #adventure-hud .adventure-pack:empty { display:none }
+.shore-fingers #adventure-hud .adventure-pack { font-size:11px }
+.shore-fingers #adventure-hud .adventure-boss { top:var(--north); width:min(27vw,320px) }
+body.shore-fingers #adventure-hud.recalling .adventure-objective { visibility:hidden }
+body.shore-fingers #adventure-hud .adventure-memory:not([hidden]) {
+  left:var(--west); top:var(--north); bottom:auto; width:var(--info); padding:7px;
+  --tile:clamp(48px,8vw,80px);
+}
+body.shore-fingers #adventure-hud .adventure-memory h2 { font-size:clamp(15px,2vw,19px); margin-bottom:0!important }
+body.shore-fingers #adventure-hud .adventure-memory [data-memory-text] { display:none }
+body.shore-fingers[data-ui=walk]:has(#adventure-hud) #spoken:not([hidden]) {
+  inset:var(--north) auto auto var(--west); transform:none; max-width:none; width:var(--info);
+  padding:6px 10px; font:500 clamp(13px,1.55vw,16px)/1.25 Georgia,serif; text-align:left; text-wrap:pretty;
+  background:linear-gradient(95deg,#18132cd9,#1b1329a8 95%,transparent); border-left:2px solid #ffd386;
+}
+body.shore-fingers #spoken strong { font-size:10px; letter-spacing:.09em }
+body.shore-fingers:has(#spoken:not([hidden])) #adventure-hud .adventure-objective {
+  top:calc(var(--north) + var(--caption-height,84px)); padding-top:0;
+}
+body.shore-fingers:has(#spoken:not([hidden])) #adventure-hud :is(.adventure-title,.adventure-region,.adventure-task,.adventure-pack),
+body.shore-fingers:has(.adventure-boss:not([hidden])) #adventure-hud :is(.adventure-title,.adventure-region,.adventure-bearing) { display:none }
+body.shore-fingers:not([data-ui=walk]) #spoken { display:none }
+.shore-fingers #before-the-tide { top:var(--north); left:calc(var(--west) + var(--info) + 10px); bottom:auto; width:min(38vw,540px,calc(var(--inland) - var(--info) - 166px)); transform:none }
+
+.shore-fingers #adventure-hud .adventure-bottom { bottom:var(--south); left:var(--west); right:var(--east) }
+.shore-fingers #adventure-hud .adventure-bottom::before { height:105px; opacity:.64 }
+body.shore-fingers #adventure-hud .adventure-command-bar { grid-template-columns:1fr 1fr; width:var(--vitals); gap:14px }
+.shore-fingers #adventure-hud .adventure-vital-label, .shore-fingers #adventure-hud .adventure-vital-label span { font-size:11px; margin-bottom:2px; letter-spacing:0 }
+.shore-fingers #adventure-hud .adventure-track { height:8px }
+.shore-fingers #adventure-hud .adventure-equipment { position:absolute; bottom:31px; left:50%; transform:translateX(-50%) }
+.shore-fingers #adventure-hud .adventure-equipment-label { margin:0; gap:8px; white-space:nowrap }
+.shore-fingers #adventure-hud .adventure-weapon { font-size:12px }
+.shore-fingers #adventure-hud .adventure-ward { bottom:calc(100% + 16px); font-size:10px }
+
+/* Tall phones retain the same action positions relative to the right thumb.
+   The contextual action gets its own row above both thumbs. */
+@media (orientation:portrait) {
+  .shore-fingers {
+    --finger:clamp(44px,13.3vw,64px);
+    --info:min(360px,calc(var(--inland) - var(--tools) - 10px));
+    --vitals:min(330px,calc(var(--inland) - 12px));
+    --pad-base:calc(var(--south) + clamp(66px,11dvh,122px));
+  }
+  body.shore-fingers :is(#music-switch,#memory-book) { top:calc(var(--north) + 2 * var(--tool) + 10px); right:var(--east) }
+  body.shore-fingers #memory-book { right:calc(var(--east) + var(--tool) + 5px) }
+  #shore-touch [data-act=use] {
+    right:var(--east); bottom:calc(var(--pad-base) + 3.3 * var(--finger));
+    /* Stack the words to the left of a fixed thumb target, clear of the cloak. */
+    width:clamp(110px,31vw,146px); height:clamp(72px,calc(1.5 * var(--finger)),88px);
+    padding:4px 5px; gap:3px; font-size:clamp(12px,3vw,14px); line-height:1.14; border-radius:22px;
+  }
+  #shore-touch [data-act=use] svg { width:26px; height:26px; padding:4px }
+  .shore-fingers.crossing #shore-touch [data-act=use] { height:52px; width:132px; gap:7px; justify-content:center }
+  #shore-touch .look-cue { top:39%; right:8% }
+  #shore-touch .shore-warning {
+    bottom:calc(var(--pad-base) + 3.37 * var(--finger)); font-size:13px;
+  }
+  #shore-touch:has([data-act=use]:not([hidden])) .shore-warning {
+    bottom:calc(var(--pad-base) + 3.45 * var(--finger)); left:var(--west); transform:none;
+    max-width:calc(var(--inland) - clamp(110px,31vw,146px) - 34px);
+  }
+  .shore-fingers #adventure-hud .adventure-boss { top:calc(var(--north) + 161px); width:min(68vw,310px) }
+  .shore-fingers #before-the-tide { left:50%; top:calc(var(--north) + 163px); width:min(84vw,420px); transform:translateX(-50%) }
+}
+@media (orientation:landscape) and (max-height:355px) {
+  .shore-fingers { --tool:41px; --pad-base:calc(var(--south) + 5px) }
+  .shore-fingers #adventure-hud .adventure-region { display:none }
+  .shore-fingers #adventure-hud .adventure-title { font-size:16px }
+  .shore-fingers #adventure-hud .adventure-objective { padding:3px 6px }
+  .shore-fingers #adventure-hud :is(.adventure-task,.adventure-position,.adventure-bearing,.adventure-pack) { font-size:11px }
+  .shore-fingers #adventure-hud .adventure-objective:has(.adventure-position:not([hidden])) :is(.adventure-title,.adventure-pack) { display:none }
+  body.shore-fingers #adventure-hud .touch-feedback:not(:empty) { font-size:11px; margin-top:2px }
+  body.shore-fingers[data-ui=walk]:has(#adventure-hud) #spoken:not([hidden]) { font-size:12px; padding:4px 7px }
+}
+@media (orientation:landscape) and (max-width:700px) {
+  .shore-fingers #adventure-hud .adventure-vital-label span:last-child { display:none }
+  #shore-touch .shore-warning { font-size:12px; padding:4px 7px }
+  #shore-touch [data-act=use] { max-width:169px; padding:4px 4px 4px 9px; font-size:12px; gap:4px }
+  #shore-touch [data-act=use] svg { width:28px; height:28px }
+}
+
+/* With landscape browser bars open the usual utility grid would meet the
+   action cluster. Flatten the tools into a single row for this case only. */
+@media (orientation:landscape) and (max-height:318px) {
+  .shore-fingers { --tool:40px; --finger:44px; --pad-base:calc(var(--south) + 2px) }
+  #shore-touch .shore-tools { top:var(--north); right:calc(var(--east) + var(--tools) + 5px) }
+  body.shore-fingers #music-switch { right:calc(var(--east) + 2 * var(--tools) + 10px) }
+  body.shore-fingers #memory-book { top:var(--north); right:calc(var(--east) + 2 * var(--tools) + var(--tool) + 15px) }
+  #shore-touch [data-act=use] { bottom:calc(var(--pad-base) + 3.14 * var(--finger)) }
+  .shore-fingers #adventure-hud .adventure-boss { top:calc(var(--north) + 45px) }
+  .shore-fingers #before-the-tide { width:min(33vw,calc(var(--inland) - var(--info) - 242px)) }
+  #shore-touch [data-act=move] small { display:none }
+}
+@media (orientation:landscape) and (max-height:265px) {
+  .shore-fingers #adventure-hud .adventure-title { display:none }
+  .shore-fingers #adventure-hud .adventure-objective:has(.adventure-position:not([hidden])) .adventure-bearing { display:none }
+  .shore-fingers { --finger:41px; --tool:38px }
+  #shore-touch [data-act=use] { height:44px; bottom:calc(var(--pad-base) + 3.13 * var(--finger)) }
+}
+
+/* Menus keep native scroll and focus, including the leaderboard keyboard. */
+body.shore-fingers #omni-top { left:var(--west); right:var(--east); top:var(--north) }
+body.shore-fingers[data-ui=options] #omni-top { display:none }
+.shore-fingers #omni-options {
+  padding:var(--north) var(--east) var(--south) var(--west);
+  grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(0,1fr);
+}
+.shore-fingers #omni-options .opt-card { max-height:100%; min-width:0 }
+.shore-fingers #omni-options .opt-body { grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); overscroll-behavior:contain }
+.shore-fingers #omni-options .opt-head { padding-bottom:8px }
+.shore-fingers #omni-options .opt-seg button { min-height:40px; padding:0 8px }
+.shore-fingers #omni-options .opt-range { min-width:100px }
+.shore-fingers #omni-options .opt-row { gap:5px }
+.shore-fingers #omni-options input[type=range] { touch-action:pan-y; height:36px }
+.shore-fingers #omni-options .opt-controls { display:none }
+.shore-fingers .finger-guide {
+  grid-column:1 / -1; display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr)); column-gap:24px;
+}
+.shore-fingers .finger-guide h3 { grid-column:1 / -1 }
+.shore-fingers .finger-guide div { display:flex; align-items:center; gap:12px; min-height:42px; font-size:13px; border-bottom:1px solid #fff1 }
+.shore-fingers .finger-guide svg { width:22px; height:22px; color:#ffdb98; flex:none }
+.shore-fingers #omni-goals { top:calc(var(--north) + 50px); bottom:var(--south); right:var(--east); width:min(380px,var(--inland)) }
+body.shore-fingers #omni-map.coast-chart { padding:var(--north) var(--east) var(--south) var(--west) }
+body.shore-fingers :is(#run-board,#memory-gallery)[open] {
+  box-sizing:border-box; max-width:var(--inland); max-height:calc(100dvh - var(--north) - var(--south));
+  inset:var(--north) var(--east) var(--south) var(--west); margin:auto; overscroll-behavior:contain;
+}
+body.shore-fingers #run-board { width:min(430px,var(--inland)) }
+body.shore-fingers #run-board.reunion { width:min(970px,var(--inland)) }
+body.shore-fingers #run-board input { font-size:16px }
+body.shore-fingers #run-board :is(input,button), .shore-fingers #memory-gallery button { box-sizing:border-box; min-height:44px; min-width:44px }
+body.shore-fingers #run-board input { min-width:0 }
+body.shore-fingers #run-board button { padding:6px 10px }
+body.shore-fingers #memory-gallery section { padding-right:42px }
+@media (max-height:530px) {
+  .shore-fingers #omni-options .opt-foot { display:none }
+  .shore-fingers #omni-options .opt-card { padding:7px 5px 6px 14px }
+  body.shore-fingers #memory-gallery[open] { grid-template-columns:min(37%,73dvh) 1fr }
+  body.shore-fingers #memory-gallery section { padding:10px 40px 10px 14px; font-size:13px }
+  body.shore-fingers #memory-gallery h2 { font-size:20px; margin:6px 0 }
+  body.shore-fingers #memory-gallery footer { margin-top:5px }
+  body.shore-fingers #run-board { padding:10px 14px }
+}
+@media (max-width:380px) {
+  .shore-fingers #omni-options .opt-row { flex-wrap:wrap }
+  .shore-fingers #omni-options .opt-seg button { padding:0 6px }
+  body.shore-fingers #run-board footer { flex-wrap:wrap }
+}

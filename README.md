@@ -3,6 +3,50 @@ kind: game
 engine: three.js
 ---
 
+# Pairlands · The Road to Dusk
+
+A single-player, seven-stage speedrun through a painted archipelago. On First Light Shore, search for three shards near the path north. The clock starts when control becomes available. Light changes with story progress. Optional islands, puzzles and discoveries are described in the [sailing guide](ATLAS.md).
+
+## Start on Windows or macOS
+
+Use Node.js 24.9 or later with npm and a WebGL 2 browser. Use a current Chrome installation for browser tests.
+
+For a Git checkout, install [Git LFS](https://git-lfs.com/) before cloning. The two player models use LFS. Run these commands in Windows Command Prompt or a Mac terminal.
+
+```sh
+git lfs install
+git clone --branch feat/pairlands-shore https://github.com/elrakabawi/omnipair-world.git
+cd omnipair-world
+git lfs pull
+npm ci
+npm run dev
+```
+
+For the prepared transfer ZIP, extract the entire folder, open a terminal there and run only the last two commands. In PowerShell, use `npm.cmd` if script execution is restricted. The ZIP includes the real models. A standard GitHub source ZIP can contain LFS pointers. The asset check runs before startup and build.
+
+Open [127.0.0.1:5407](http://127.0.0.1:5407/) and keep the terminal open. Press Ctrl+C to stop. The first install needs network access to npm. Gameplay uses local files with no paid service, account, cloud database, Blender or voice key required.
+
+## Controls and saves
+
+- Move with WASD. Shift dashes into sprint, Space jumps, Q rolls and C slides from a run. Alt walks.
+- Click to capture the camera. Left click or R attacks, right click guards, 1 or 2 changes gear, and E interacts. Esc releases the pointer.
+- M opens the chart. L opens the journal, T the leaderboard and O settings. X skips dialogue.
+- Browser progress belongs to this browser profile and origin. The local server stores results in the ignored `.pairlands/` directory. A new laptop starts with its own progress and times. See the [server guide](server/README.md).
+- For phone play from macOS, build first and follow [the Wi-Fi guide](PHONE.md).
+
+## Build and verify
+
+`npm run build` packages the campaign in `dist/`. Run `npm test` for asset, camera, duel and server checks. Run `npm run test:browser` with Chrome installed for disposable browser checks covering timing, all seven chapters, atlas saves, input and the standalone pages. The route test stages travel and separately checks walkability. On macOS, `npm run test:phone` checks the phone launchers on loopback after a campaign build.
+
+Editable skeletons are in `art/rigs/`, with runtime rigging in `src/coast/`. The chart originals are in `art/Atlas/`. Six existing voice recordings ship with the game. Other lines use subtitles. See [credits and licensing](LICENCE-NOTES.md).
+
+## Separate experiments
+
+Three standalone combat experiments remain at `duel.html`, `chase.html` and `magic.html` during development. They share rendering code and use their own sessions. The default campaign build excludes the experiments. The optional `npm run build:prototypes` builds all four entries into `dist/`. Run the normal build again for a campaign-only package.
+
+<details>
+<summary>Original painted coast demo and development reference</summary>
+
 # Omnipair World
 
 Walk a clifftop at sunset, painted stroke by stroke like a palette-knife oil and seen through a colour dither. Three stones along the way stand for Omnipair's three products, Leverage, Lending and Trade, each painted as its app icon. Read all three and the great mark on the point, Omnipair's symbol, turns cream and lights up. It runs in the browser and is published on Patch.
@@ -169,3 +213,5 @@ shader as is. Size is in buffer pixels (`gl_FragCoord`): size 2 is a 2x2 cell at
 ## Credits
 
 Code MIT, art CC0 1.0. The wanderer is Patch's starter man (a MakeHuman figure, CC0) with clips from Quaternius' Universal Animation Library (CC0) and Patch's own (CC0). Physics by Rapier (Apache-2.0). Everything else in both scenes is made in code. Every part and its source is in [LICENCE-NOTES.md](LICENCE-NOTES.md).
+
+</details>

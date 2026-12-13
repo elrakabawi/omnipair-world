@@ -132,6 +132,7 @@ export function createSky(shared) {
           vec3 c = mix(cool, warm, smoothstep(0.25, 0.7, lit));
           // the undersides, away from the sun, go to a soft violet grey
           c = mix(c, vec3(0.58, 0.52, 0.78), (1.0 - lit) * smoothstep(0.62, 0.5, bank) * 0.6);
+          c = mix(c, mix(vec3(0.55, 0.69, 0.83), vec3(0.96, 0.97, 0.97), lit), daylight());
           d.c1 = jitter(c, r.yzw, 0.12);
           // wet into wet: the blade drags the sky beneath through the cloud's paint
           d.c2 = mix(jitter(c, r.wxy, 0.2), coastSky(normalize(v + (k.zxy - 0.5) * 0.05)), 0.4 + 0.25 * k.z);
@@ -153,6 +154,7 @@ export function createSky(shared) {
       body: /* glsl */ `
         void makeDab(inout Dab d) {
           vec4 r = hash4(aS.w);
+          d.alive = 1.0 - smoothstep(0.80, 0.96, uJourneyPhase);
           vec3 side = normalize(cross(vec3(0.0, 1.0, 0.0), skySun()));
           vec3 up = cross(skySun(), side);
           vec3 v = normalize(skySun() + (side * aS.x + up * aS.y) * 0.035 * aS.z);

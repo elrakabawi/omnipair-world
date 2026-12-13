@@ -104,7 +104,7 @@ export async function createFigure(shared, onProgress, palettes = {}, { cells = 
   // --- the hat: a low crown and a wide brim, set on while he still stands in the pose he was made in ---
   man.object.updateMatrixWorld(true);
   const profile = [[0, 0.15], [0.05, 0.143], [0.095, 0.11], [0.118, 0.05], [0.125, 0.0], [0.21, -0.035], [0.3, -0.075], [0.37, -0.105]].map(([r, y]) => new THREE.Vector2(r, y));
-  const hat = new THREE.Mesh(new THREE.LatheGeometry(profile, 22), paint(shared, HAT, { grain: 3 }));
+  const hat = new THREE.Mesh(new THREE.LatheGeometry(profile, 52), paint(shared, HAT, { grain: 3 }));
   hat.position.set(0, 1.805, -0.012);
   hat.rotation.x = -0.1;
   hat.layers.enable(1);
@@ -112,12 +112,17 @@ export async function createFigure(shared, onProgress, palettes = {}, { cells = 
   hat.updateMatrixWorld(true);
   man.bones.Head.attach(hat);
   {
-    const n = 460, pos = new Float32Array(n * 3), dir = new Float32Array(n * 3), nrm = new Float32Array(n * 3);
+    const n = 750, pos = new Float32Array(n * 3), dir = new Float32Array(n * 3), nrm = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) {
       const a = (i * 2.399963) % (Math.PI * 2), brim = i % 3 !== 0;
-      const r = brim ? 0.15 + 0.2 * ((i * 0.618) % 1) : 0.03 + 0.085 * ((i * 0.618) % 1);
-      const y = brim ? -(r - 0.125) * 0.42 : 0.15 - r * 0.6;
-      pos.set([Math.cos(a) * r, y + 0.006, Math.sin(a) * r], i * 3);
+      // The turn is already the golden angle. An independent radius avoids
+      // stacking the same little strokes in a spiral on one side of the hat.
+      const u = (i * 0.41421356) % 1;
+      const r = brim ? 0.131 + 0.222 * u : 0.012 + 0.111 * u;
+      const edge = profile.findIndex(p => p.x >= r);
+      const lo = profile[edge - 1], hi = profile[edge];
+      const y = THREE.MathUtils.lerp(lo.y, hi.y, (r - lo.x) / (hi.x - lo.x));
+      pos.set([Math.cos(a) * r, y + 0.003, Math.sin(a) * r], i * 3);
       dir.set([-Math.sin(a), 0, Math.cos(a)], i * 3);
       nrm.set(brim ? [Math.cos(a) * 0.45, 1, Math.sin(a) * 0.45] : [Math.cos(a) * 0.7, 0.7, Math.sin(a) * 0.7], i * 3);
     }
@@ -132,10 +137,10 @@ export async function createFigure(shared, onProgress, palettes = {}, { cells = 
           vec3 c = jitter(paint3(vec3(${HAT[0]}), vec3(${HAT[1]}), vec3(${HAT[2]}), lit, r.x), r.yzw, 0.4);
           c += ${own(HAT)} * uLampCol * lampAt(P, Nn);
           d.pos = P; d.dir = mat3(uHat) * aDir;
-          d.size = vec2(0.065, 0.15) * (0.8 + 0.5 * r.y);
+          d.size = vec2(0.047, 0.113) * (0.8 + 0.5 * r.y);
           d.turnabout = 1.0;
           d.c1 = hazed(c, P); d.c2 = hazed(c * 1.25, P);
-          d.seed = float(gl_InstanceID); d.lift = 0.4;
+          d.seed = float(gl_InstanceID); d.lift = 0.19;
         }`,
       uniforms: { uHat: { value: hat.matrixWorld } },
       minPx: [3, 6], maxPx: [200, 400], cells,
@@ -154,7 +159,12 @@ export async function createFigure(shared, onProgress, palettes = {}, { cells = 
   for (let j = 0; j < rows; j++) {
     for (let i = 0; i < cols; i++) {
       uvs.set([i / (cols - 1) * 2.2, j / (rows - 1) * 1.6], (i + j * cols) * 2);
-      if (i + 1 < cols && j + 1 < rows) { const k = i + j * cols; index.push(k, k + cols, k + 1, k + 1, k + cols, k + cols + 1); }
+      if (i + 1 < cols && j + 1 < rows) {
+        // Match the across × down cloth normals. Otherwise the front of the
+        // mantle gets the dark lining shader between adjacent strokes.
+        const k = i + j * cols;
+        index.push(k, k + 1, k + cols, k + 1, k + cols + 1, k + cols);
+      }
     }
   }
   cloakGeometry.setAttribute('uv', new THREE.BufferAttribute(uvs, 2));
@@ -163,7 +173,8 @@ export async function createFigure(shared, onProgress, palettes = {}, { cells = 
   cloakMesh.frustumCulled = false;
   cloakMesh.layers.enable(1);
 
-  // dabs that ride on the cloth: one at every point and one in every square, laid down the fall of it
+  // One broad brushstroke per cloth cell. Both edges guide its direction,
+  // so a single crumpled thread cannot flip the stroke across a fold.
   const nd = (cols - 1) * (rows - 1);
   const dPos = new Float32Array(nd * 3), dDir = new Float32Array(nd * 3), dNrm = new Float32Array(nd * 3);
   const cloakDabGeometry = dabGeometry(nd, { aPos: [dPos, 3], aDir: [dDir, 3], aNrm: [dNrm, 3] }, true);
@@ -172,7 +183,9 @@ export async function createFigure(shared, onProgress, palettes = {}, { cells = 
     body: /* glsl */ `
       void makeDab(inout Dab d) {
         vec4 r = hash4(float(gl_InstanceID) * 1.9 + 7.0);
-        vec3 Nn = normalize(aNrm);
+        float area = length(aNrm);
+        if (area < 0.00015 || dot(aDir, aDir) < 1e-7) { d.alive = 0.0; return; }
+        vec3 Nn = aNrm / area;
         if (dot(Nn, cameraPosition - aPos) < 0.0) Nn = -Nn;
         float lit = sunAt(aPos + Nn * 0.1) * clamp(dot(Nn, uSunDir) * 0.85 + 0.42, 0.0, 1.0);
         vec3 c = paint3(vec3(${CLOAK[0]}), vec3(${CLOAK[1]}), vec3(${CLOAK[2]}), lit, r.x);
@@ -180,10 +193,11 @@ export async function createFigure(shared, onProgress, palettes = {}, { cells = 
         c = jitter(c, r.yzw, 0.35);
         c += ${own(CLOAK)} * uLampCol * lampAt(aPos, Nn);
         d.pos = aPos; d.dir = aDir;
-        d.size = vec2(0.105, 0.19) * (0.8 + 0.4 * r.y);
+        float spread = smoothstep(0.0002, 0.0038, area);
+        d.size = vec2(0.105, 0.19) * (0.83 + 0.34 * r.y) * mix(vec2(0.52, 0.64), vec2(1.0), spread);
         d.turnabout = 1.0;
         d.c1 = hazed(c, aPos); d.c2 = hazed(c * 1.3 + vec3(0.0, 0.02, 0.04), aPos);
-        d.seed = float(gl_InstanceID); d.lift = 0.2;
+        d.seed = float(gl_InstanceID); d.lift = 0.16 * spread;
       }`,
     minPx: [3, 7], maxPx: [200, 500], cells,
   }), 5);
@@ -211,7 +225,7 @@ export async function createFigure(shared, onProgress, palettes = {}, { cells = 
   function updateCloak(dt, air, ground) {
     cloak.update(dt, air, ground);
     bodyDabs.update();
-    const p = cloak.p, nrm = cloak.normals;
+    const p = cloak.p;
     let o = 0;
     const put = (x, y, z, dx, dy, dz, nx, ny, nz) => {
       dPos[o] = x; dPos[o + 1] = y; dPos[o + 2] = z; dDir[o] = dx; dDir[o + 1] = dy; dDir[o + 2] = dz; dNrm[o] = nx; dNrm[o + 1] = ny; dNrm[o + 2] = nz; o += 3;
@@ -219,8 +233,15 @@ export async function createFigure(shared, onProgress, palettes = {}, { cells = 
     for (let j = 0; j < rows - 1; j++) {
       for (let i = 0; i < cols - 1; i++) {
         const a = (i + j * cols) * 3, b = a + 3, c = a + cols * 3, e = c + 3;
+        const dx = (p[c]-p[a] + p[e]-p[b]) * 0.5;
+        const dy = (p[c+1]-p[a+1] + p[e+1]-p[b+1]) * 0.5;
+        const dz = (p[c+2]-p[a+2] + p[e+2]-p[b+2]) * 0.5;
+        const wx = (p[b]-p[a] + p[e]-p[c]) * 0.5;
+        const wy = (p[b+1]-p[a+1] + p[e+1]-p[c+1]) * 0.5;
+        const wz = (p[b+2]-p[a+2] + p[e+2]-p[c+2]) * 0.5;
+        // Leave the normal unnormalized so its length measures cloth area.
         put((p[a] + p[b] + p[c] + p[e]) / 4, (p[a + 1] + p[b + 1] + p[c + 1] + p[e + 1]) / 4, (p[a + 2] + p[b + 2] + p[c + 2] + p[e + 2]) / 4,
-          p[c] - p[a], p[c + 1] - p[a + 1], p[c + 2] - p[a + 2], nrm[a], nrm[a + 1], nrm[a + 2]);
+          dx, dy, dz, wy*dz-wz*dy, wz*dx-wx*dz, wx*dy-wy*dx);
       }
     }
     for (const name of ['aPos', 'aDir', 'aNrm']) cloakDabGeometry.attributes[name].needsUpdate = true;

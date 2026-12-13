@@ -1,13 +1,14 @@
 // Builds the block's demo into dist/ (index.html at the top) with the files it loads and their licences:
 // `npm install`, then `npm run build`.
-import { execSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const dist = path.join(here, 'dist');
-execSync(`node "${path.join(here, 'node_modules/vite/bin/vite.js')}" build --config vite.config.mjs`, { cwd: here, stdio: 'inherit' });
+const extra = process.argv.includes('--prototypes') ? ['--config', 'games.config.mjs'] : [];
+execFileSync(process.execPath, [path.join(here, 'node_modules/vite/bin/vite.js'), 'build', ...extra], { cwd: here, stdio: 'inherit' });
 
 const put = (from, to) => fs.cpSync(path.join(here, from), path.join(dist, to), { recursive: true });
 put('LICENSE', 'LICENSE.txt');

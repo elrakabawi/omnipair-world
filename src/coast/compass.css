@@ -1,0 +1,99 @@
+/* The glass is passive. The native desktop button or the existing touch
+   map button is the only interactive surface. Leave the small touch icon
+   available instead during the illustrated opening. */
+#pilot-map, #atlas-compass { display:none }
+#atlas-compass {
+  position:relative; isolation:isolate; width:100%; height:100%; border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle,#d3b882 0 67%,transparent 68%);
+  box-shadow:0 3px 8px #140e2373,0 1px 2px #11091b80;
+}
+#atlas-compass canvas { position:absolute; width:100%; height:100%; inset:0; pointer-events:none }
+#atlas-compass .pilot-paper { border-radius:50% }
+/* The same ink rose as the folio. Keep its wash under the needle, clipped
+   to the glass so it can never darken the game behind the instrument. */
+#atlas-compass::before {
+  content:''; position:absolute; inset:6%; z-index:1; border-radius:50%;
+  background:url('/brand/pilot-rose.jpg') center / cover; opacity:.23; mix-blend-mode:multiply;
+}
+#atlas-compass .pilot-needle { z-index:2; width:26%; height:26%; inset:37% }
+
+body.adventure-mode:is([data-ui=walk],.crossing):has(#atlas-compass):not(:has(
+  #before-the-tide:not([hidden]), #shore-gate, #loading, dialog[open], #adventure-hud.in-finale,
+  #omni-map.on, #omni-options.on, #omni-goals.on, #pilot-stamp:not([hidden]),
+  .adventure-boss:not([hidden])
+)) {
+  --dial:clamp(112px,min(13vw,19vh),164px);
+  & #atlas-compass { display:block }
+  & .omni-corner.map-open { display:none }
+  & :is(#pilot-map,#shore-touch button):has(> #atlas-compass) {
+    display:block; position:fixed; z-index:6; box-sizing:border-box; touch-action:manipulation;
+    right:var(--gap); top:var(--gap); cursor:pointer;
+    width:var(--dial); height:var(--dial); appearance:none; padding:0; margin:0;
+    border:0; border-radius:50%; background:none; box-shadow:none;
+  }
+  & button:has(> #atlas-compass):focus-visible { outline:3px solid #fff9c9; outline-offset:2px }
+  & button:has(> #atlas-compass):active #atlas-compass { transform:scale(.97) }
+  &:not(.shore-fingers) {
+    --drift:calc(var(--gap) + var(--dial) + 13px);
+    & :is(#run-clock,#music-switch,#look-instruction) { right:var(--drift) }
+    & #memory-book { right:calc(var(--drift) + 121px) }
+    & #pilot-map::after {
+      content:'M'; position:absolute; bottom:4%; right:4%; display:grid; place-items:center;
+      font:600 12px/1 var(--sans); width:20px; height:20px;
+      background:#29222c; color:#fff1cc; border:1px solid #edcd89; border-radius:6px;
+      box-shadow:0 2px 5px #170d2366;
+    }
+    & #pilot-map:hover::after { background:#ffe5a8; color:#281e34 }
+    &:has(#spoken:not([hidden])) #look-instruction {
+      top:calc(var(--gap) + var(--dial) + 9px); right:var(--gap);
+      max-width:min(18vw,240px); box-sizing:border-box;
+    }
+    @media (max-width:900px) {
+      --dial:99px;
+      & #look-instruction { top:calc(var(--gap) + 107px); right:var(--gap) }
+    }
+    @media (max-width:725px) {
+      --drift:var(--gap);
+      & #pilot-map:has(> #atlas-compass) { top:calc(var(--gap) + 92px); width:82px; height:82px }
+      &:is(body) #look-instruction { top:calc(var(--gap) + 184px) }
+    }
+  }
+
+  /* Short landscapes use the same strip above the right thumb, including
+     browser bars. Portrait reuses the clock's column instead of the horizon. */
+  &.shore-fingers {
+    --dial:clamp(78px,min(16vw,24dvh),130px);
+    --ledger:0px;
+    & #atlas-compass .pilot-needle { width:29%; height:29%; inset:35.5% }
+    &:has(#memory-book:not([hidden])) { --ledger:calc(var(--tool) + 5px) }
+    & #shore-touch button:has(> #atlas-compass) {
+      top:var(--north); right:calc(var(--east) + var(--tools) + var(--ledger) + 9px);
+    }
+    & #shore-touch [data-act=map] > svg { display:none }
+    & #music-switch { top:calc(var(--north) + var(--tool) + 5px); right:calc(var(--east) + var(--tool) + 5px) }
+    & #memory-book { top:var(--north); right:calc(var(--east) + var(--tools) + 5px) }
+    @media (orientation:landscape) and (max-height:318px) {
+      --dial:clamp(54px,21dvh,66px);
+      & #shore-touch button:has(> #atlas-compass) { right:calc(var(--east) + 2 * var(--tools) + var(--ledger) + 12px) }
+      & #music-switch { top:var(--north); right:calc(var(--east) + var(--tools) + var(--tool) + 10px) }
+      & #memory-book { right:calc(var(--east) + 2 * var(--tools) + 10px) }
+    }
+    @media (orientation:portrait) and (max-width:660px) {
+      --room:calc(100dvh - var(--pad-base) - 3.3 * var(--finger) - clamp(72px,1.5 * var(--finger),88px) - var(--north));
+      --dial:clamp(50px,min(var(--tools),15dvh),var(--room) - var(--tools) - var(--ledger) - 17px);
+      & #shore-touch button:has(> #atlas-compass) {
+        right:calc(var(--east) + (var(--tools) - var(--dial)) / 2);
+        top:calc(var(--north) + var(--tools) + 6px);
+      }
+      & #memory-book { top:calc(var(--north) + var(--tools) + var(--dial) + 10px); right:var(--east) }
+      @media (max-height:560px) {
+        &:has(#memory-book:not([hidden])) {
+          --ledger:0px;
+          --info:calc(var(--inland) - var(--tools) - var(--tool) - 14px);
+          & #memory-book { top:var(--north); right:calc(var(--east) + var(--tools) + 5px) }
+        }
+      }
+      &:has(#memory-book:not([hidden])) #shore-touch .look-cue { right:calc(var(--east) + var(--tool) + 8px) }
+    }
+  }
+}

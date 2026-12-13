@@ -1,0 +1,56 @@
+#memory-book,.close-book,#memory-gallery footer button{display:grid;place-items:center;border-radius:50%;width:36px;height:36px;background:#19182cce;cursor:pointer;color:#ffe3ab;border:1px solid #ffd17f75;font:24px/1 Georgia,serif}
+#memory-book{position:fixed;z-index:6;right:calc(var(--gap,20px) + 121px);top:calc(var(--gap,20px) + 40px)}
+#memory-book svg{width:19px}
+#memory-book[hidden],body:not([data-ui=walk]) #memory-book{display:none}
+.shore-fingers #memory-book{top:calc(var(--north) + 93px);right:var(--east);width:42px;height:42px}
+.memory-art{background-size:202% 202%;aspect-ratio:1;background-color:#33243d}
+#adventure-hud .adventure-memory:not([hidden]){
+  --tile:clamp(96px,10.2vw,166px);display:grid;grid-template-columns:var(--tile) 1fr;align-items:center;column-gap:14px;
+  padding:10px 16px 10px 10px;box-sizing:border-box;border:1px solid #fabc6766;border-radius:4px;background:linear-gradient(118deg,#100f22f5,#1e172eea);box-shadow:0 8px 23px #180f2a42;
+  width:clamp(320px,34vw,526px);bottom:20%;left:var(--gap,20px);top:auto;transform:none;text-align:left;text-wrap:pretty;pointer-events:none}
+#adventure-hud .adventure-memory::before{display:none}
+#adventure-hud .adventure-memory .memory-art{width:100%;grid-row:1/4;box-shadow:0 0 0 1px #f6c26b80}
+#adventure-hud .adventure-memory [data-memory-era]{font:600 10px/1.3 var(--sans);letter-spacing:.1em;align-self:end}
+#adventure-hud .adventure-memory h2{font:500 clamp(18px,1.55vw,25px)/1.06 Georgia,serif;margin:6px 0!important}
+#adventure-hud .adventure-memory [data-memory-text]{font:400 clamp(13px,.96vw,16px)/1.36 var(--sans);align-self:start}
+#memory-gallery{width:min(86vw,855px);padding:0;color:#fff6db;background:#18152a;border:1px solid #efc78877;border-radius:10px;font:16px/1.6 var(--sans);overflow:auto;max-height:88dvh}
+#memory-gallery[open]{display:grid;grid-template-columns:47% 1fr;align-items:center}
+#memory-gallery::backdrop{background:#0c0a1bac}
+#memory-gallery .memory-art{width:100%}
+#memory-gallery section{padding:32px}
+#memory-gallery header{color:#f7ca83;letter-spacing:.14em;text-transform:uppercase;font-size:11px}
+#memory-gallery h2{font:500 clamp(24px,2.6vw,37px)/1.1 Georgia,serif;margin:12px 0}
+#memory-gallery a{font-size:13px;text-underline-offset:4px;color:#9ee4e3;display:inline-block;margin-right:13px}
+#memory-gallery footer:not([hidden]){display:flex;align-items:center;gap:17px;margin-top:20px;font-size:13px}
+#memory-gallery .close-book{position:absolute;right:10px;top:10px}
+@media(max-width:1090px),(max-height:635px),(pointer:coarse){
+  #adventure-hud .adventure-memory:not([hidden]){--tile:65px;width:min(340px,47vw);left:12px;bottom:26%;padding:7px;column-gap:9px}
+  #adventure-hud .adventure-memory [data-memory-text]{display:none}
+  #adventure-hud .adventure-memory .memory-art{grid-row:1/3}
+  #adventure-hud .adventure-memory h2{font-size:17px;align-self:start}
+  #adventure-hud .adventure-memory [data-memory-era]{font-size:9px}
+}
+@media(orientation:portrait){
+  #memory-gallery[open]{display:block}
+  #memory-gallery .memory-art{width:min(86vw,34dvh);margin:auto}
+  #memory-gallery section{padding:18px 22px}
+  #adventure-hud .adventure-memory:not([hidden]){bottom:41%;width:78vw}
+}
+@media(max-height:540px) and (orientation:landscape){
+  #adventure-hud .adventure-memory:not([hidden]){width:28vw;--tile:44px;bottom:46%}
+  #adventure-hud .adventure-memory h2{font-size:13px}
+  #adventure-hud .adventure-memory [data-memory-era]{font-size:8px}
+  #memory-gallery section{font-size:13px;padding:18px}
+}
+#adventure-hud.recalling .adventure-subtitle{display:none}
+#adventure-hud.recalling .adventure-prompt{width:min(27vw,365px)}
+#adventure-hud:not(.recalling) .adventure-subtitle:not(:empty){width:min(49vw,580px);font:600 clamp(13px,1.15vw,18px)/1.26 var(--sans);padding:6px 15px;border-radius:15px;background:#1a1028c9}
+@media(min-height:541px){#adventure-hud:not(.recalling) .adventure-subtitle:not(:empty){bottom:calc(max(26%,168px) - 12px);transform:translate(-50%,100%)}}
+@media(max-height:540px){#adventure-hud:not(.recalling) .adventure-subtitle:not(:empty){bottom:auto;top:38%;width:40vw}}
+@media(max-width:560px) and (orientation:portrait){#adventure-hud:not(.recalling) .adventure-subtitle:not(:empty){bottom:34%;width:80vw;transform:translateX(-50%)}}
+#memory-gallery button:focus-visible,#memory-book:focus-visible{outline:2px solid #a4fffd}
+
+body:has(#adventure-hud.recalling) :is(#spoken,#look-instruction),body:has(#memory-gallery[open]) :is(#adventure-hud,#shore-touch,#music-switch,#memory-book,#look-instruction,#spoken,#run-clock){display:none}
+#memory-gallery::backdrop{backdrop-filter:blur(5px)}
+body:has(#spoken:not([hidden])) #adventure-hud:not(.recalling) .adventure-subtitle:not(:empty){max-width:36vw}
+@media(max-height:530px){.shore-fingers #adventure-hud .adventure-memory:not([hidden]){left:var(--west);bottom:44%;width:min(242px,31vw);padding:6px}}

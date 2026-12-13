@@ -1,7 +1,7 @@
 // What is on the glass over the painting. The screen has fixed regions, laid out in index.html (#omni-top,
 // #omni-bottom) and filled by whoever owns each piece:
 //   top band     tl: the count of stones found, or the open board's name   tc: goal toasts   tr: the map, goals and options buttons
-//   bottom band  the prompt to use a stone, over Omnipair's lockup and the hint
+//   bottom band  the prompt to use a stone, over Omnipair's lockup, the hint and the stamina meter
 //   modal        the board (boards.js), the map (map.js), the goals list (achievements.js) or the options
 //                (options.js), always under the top band
 // body[data-ui] names what is open (walk, panel, board, map, goals, options) and the CSS decides what yields to it.
@@ -40,6 +40,12 @@ export function createHud() {
   const bottom = slot('bottom');
   const prompt = el('omni-prompt', `<span class="key">E</span><span class="dot">·</span><span class="what"></span>`, bottom);
   el('omni-lockup', lockupMarkup('omni-lockup'), bottom);
+  const stamina = el('omni-stamina', `
+    <div class="reading" aria-hidden="true"><span class="label">Stamina</span><span class="value">100%</span></div>
+    <div class="track" role="meter" aria-label="Stamina" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i></i></div>`, bottom);
+  const staminaLabel = stamina.querySelector('.label');
+  const staminaValue = stamina.querySelector('.value');
+  const staminaTrack = stamina.querySelector('.track');
   const hint = document.getElementById('hint');
   if (hint) bottom.appendChild(hint);
   const panel = el('omni-panel', `
@@ -49,20 +55,31 @@ export function createHud() {
   const n = count.querySelector('.n'), what = prompt.querySelector('.what');
   const pic = panel.querySelector('.pic'), eyebrow = panel.querySelector('.eyebrow'), title = panel.querySelector('.title'), text = panel.querySelector('.text');
   const dots = [...panel.querySelectorAll('.dots i')], foundText = panel.querySelector('.found');
-  let last = '';
+  let last = '', lastStamina = '';
 
   return {
+    renderStamina({ level, exhausted, infinite }) {
+      const percent = Math.round(level * 100);
+      const key = `${percent}|${exhausted}|${infinite}`;
+      if (key === lastStamina) return;
+      lastStamina = key;
+      staminaLabel.textContent = exhausted ? 'Recovering' : 'Stamina';
+      staminaValue.textContent = infinite ? '∞' : `${percent}%`;
+      staminaTrack.setAttribute('aria-valuenow', percent);
+      staminaTrack.setAttribute('aria-valuetext', infinite ? 'Infinite' : `${percent}%${exhausted ? ', recovering' : ''}`);
+      staminaTrack.style.setProperty('--stamina', `${percent}%`);
+    },
     /**
      * near: the beacon he can use (-1 none), open: the one whose panel is up (-1 none), found: a boolean per stone,
      * ui: what holds the screen, 'walk' | 'panel' | 'board' | 'map' | 'goals' | 'options'.
      */
-    render({ near, open, found, ui }) {
-      const key = `${near}|${open}|${found.join()}|${ui}`;
+    render({ near, open, found, ui, journeyComplete = false }) {
+      const key = `${near}|${open}|${found.join()}|${ui}|${journeyComplete}`;
       if (key === last) return;
       last = key;
       document.body.dataset.ui = ui;
       const k = found.filter(Boolean).length;
-      n.textContent = `${k} / ${N}`;
+      n.textContent = `Stones ${k} / ${N}`;
       count.classList.toggle('done', k === N);
       prompt.classList.toggle('on', near >= 0 && open < 0 && ui === 'walk');
       if (near >= 0) {
@@ -79,7 +96,7 @@ export function createHud() {
         title.textContent = L.title;
         text.textContent = L.text;
         dots.forEach((d, i) => { d.classList.toggle('lit', found[i]); d.classList.toggle('here', i === open); });
-        foundText.textContent = k === N ? 'All three stones found' : `${k} of ${N} stones found`;
+        foundText.textContent = k === N ? 'All three stones found' : journeyComplete ? 'Dusk journey complete' : `${k} of ${N} stones found`;
       }
     },
   };

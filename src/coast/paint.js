@@ -60,7 +60,13 @@ vec3 flowerPaint(float x, float r) {
 
 // Where the sun is painted in the sky: on the light's own bearing but lower, about 4 degrees up, so its gold sits
 // on the horizon as in the references while the light (land.js SUN) stays high enough to keep the meadow lit.
-vec3 skySun() { return normalize(vec3(uSunDir.x, 0.07 * length(uSunDir.xz), uSunDir.z)); }
+uniform float uJourneyPhase;
+float daylight() { return uJourneyPhase < 0.0 ? 0.0 : 1.0 - smoothstep(0.02, 0.65, uJourneyPhase); }
+vec3 skySun() {
+  float rise = uJourneyPhase < 0.0 ? 0.07 : mix(0.55, 0.06, smoothstep(0.0, 0.64, uJourneyPhase));
+  if (uJourneyPhase >= 0.0) rise -= 0.14 * smoothstep(0.72, 1.0, uJourneyPhase);
+  return normalize(vec3(uSunDir.x, rise * length(uSunDir.xz), uSunDir.z));
+}
 // The sky: ultramarine overhead and away from the sun, cobalt and cerulean lower, lilac low on the side away from
 // the sun. Warmth is kept to a low band near the sun and a small gold patch at the horizon under it: most of the
 // sky stays blue, and the peach is carried by the cloud slabs (sky.js), not by the wash.
@@ -84,6 +90,8 @@ vec3 coastSky(vec3 v) {
   // gold only right round the sun
   c = mix(c, vec3(1.0, 0.8, 0.46), smoothstep(0.9975, 0.9996, sunward));
   c += vec3(0.2, 0.16, 0.06) * pow(sunward, 1500.0);
-  return c;
+  vec3 day = mix(vec3(0.73, 0.83, 0.90), vec3(0.28, 0.57, 0.83), smoothstep(-0.04, 0.58, up));
+  day += vec3(0.25, 0.20, 0.10) * smoothstep(0.95, 1.0, sunward);
+  return mix(c, day, daylight());
 }
 `;

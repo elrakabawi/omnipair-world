@@ -8,6 +8,15 @@ const COLS = 19, ROWS = 14;
 const DROP = 0.088; // metres of cloth from one row to the next
 const STEP = 1 / 120;
 
+// Only a wanderer who equips a shield needs this collider. Both rigs use the
+// same skeleton, even though the shield is drawn in world space.
+const packs = new WeakMap();
+export function bindCloakPack(bones,pack){packs.set(bones,pack)}
+const shields = new WeakMap();
+export function bindCloakShield(bones, shield) {
+  shields.set(bones, shield);
+}
+
 export class Cloak {
   constructor(bones) {
     this.bones = bones;
@@ -19,7 +28,15 @@ export class Cloak {
     this.pins = new Float32Array(COLS * 3);
     this.pinsBefore = new Float32Array(COLS * 3);
     this.hat = null; // the hat, if he wears one: the cloth stays under its brim
+    this.packInverse = new THREE.Matrix4();
     this.hatInverse = new THREE.Matrix4();
+    this.disc = new THREE.Vector3();
+    this.discBefore = new THREE.Vector3();
+    this.normal = new THREE.Vector3();
+    this.normalBefore = new THREE.Vector3();
+    this.centre = new THREE.Vector3();
+    this.outward = new THREE.Vector3();
+    this.hasShield = false;
     this.started = false;
     this.time = 0;
     this.left = 0;
@@ -68,6 +85,20 @@ export class Cloak {
     const B = this.bones, { a, b, X, Y, Z, C } = this;
     this.pinsBefore.set(this.pins);
     this.endsBefore.set(this.ends);
+    const shield = shields.get(B);
+    if (shield?.visible && shield.scale.x === 1) {
+      this.discBefore.copy(this.disc);
+      this.normalBefore.copy(this.normal);
+      // The wooden disc starts at +52 mm, its straps at +8 mm. Keep
+      // room for the paint on the cloth and the upgraded metal bindings.
+      this.disc.set(0, 0.03, -0.015).applyQuaternion(shield.quaternion).add(shield.position);
+      this.normal.set(0, 0, 1).applyQuaternion(shield.quaternion);
+      if (!this.hasShield || !this.started) {
+        this.discBefore.copy(this.disc);
+        this.normalBefore.copy(this.normal);
+      }
+      this.hasShield = true;
+    } else this.hasShield = false;
     if (this.hat) this.hatInverse.copy(this.hat.matrixWorld).invert();
     B.upperarm_l.getWorldPosition(a); B.upperarm_r.getWorldPosition(b);
     X.subVectors(a, b);
@@ -104,6 +135,12 @@ export class Cloak {
         this.p[k + 2] = this.pins[i * 3 + 2] + (X.z * Math.sin(t) - Z.z * Math.cos(t)) * out;
       }
     }
+    if (this.hasShield) {
+      this.centre.copy(this.disc);
+      this.outward.copy(this.normal);
+      this.clearShield();
+    }
+    this.computeNormals();
     this.prev.set(this.p);
     this.pinsBefore.set(this.pins);
     this.endsBefore.set(this.ends);
@@ -113,7 +150,26 @@ export class Cloak {
   /** Advance by dt. `air(x, y, z, out)` gives the wind there (m/s); `ground(x, z)` the height of the floor. */
   update(dt, air, ground) {
     if (!this.started) return this.start();
+    const x0=this.X.x,z0=this.X.z,cx=this.C.x,cz=this.C.z;
     this.readBody();
+    // Carry the shoulder turn through the upper folds before constraints.
+    // Rotate current and previous positions together so a pivot adds no whip.
+    if(packs.has(this.bones) && this.Y.y>.68){
+      const yaw=Math.atan2(z0*this.X.x-x0*this.X.z,x0*this.X.x+z0*this.X.z);
+      const tight=THREE.MathUtils.smoothstep(Math.abs(yaw)/Math.max(dt,.001),3,12);
+      if(tight>0){
+        for(let j=1;j<ROWS;j++){
+          const theta=yaw*tight*(.94-.26*j/ROWS),cs=Math.cos(theta),sn=Math.sin(theta);
+          for(const layer of [this.p,this.prev]){
+            for(let k=j*COLS*3;k<(j+1)*COLS*3;k+=3){
+              const u=layer[k]-cx,v=layer[k+2]-cz;
+              layer[k]=cx+cs*u+sn*v;
+              layer[k+2]=cz-sn*u+cs*v;
+            }
+          }
+        }
+      }
+    }
     // a jump of more than a couple of metres is a teleport: hang the cloth afresh
     if (Math.hypot(this.pins[0] - this.pinsBefore[0], this.pins[1] - this.pinsBefore[1], this.pins[2] - this.pinsBefore[2]) > 2) { this.started = false; return this.start(); }
     this.left += Math.min(dt, 0.05);
@@ -124,6 +180,10 @@ export class Cloak {
     const wind = this.c;
     for (let s = 0; s < steps; s++) {
       const u = (s + 1) / steps;
+      if (this.hasShield) {
+        this.centre.lerpVectors(this.discBefore, this.disc, u);
+        this.outward.lerpVectors(this.normalBefore, this.normal, u).normalize();
+      }
       this.time += STEP;
       this.computeNormals();
       for (let j = 1; j < ROWS; j++) {
@@ -163,6 +223,27 @@ export class Cloak {
     this.computeNormals();
   }
 
+  // The cloak always hangs on the wrist side of the shield. Project back
+  // even if a sharp turn has carried the cloth through the entire disc.
+  // A soft margin beyond the rim lets the hem swing free around its edge.
+  clearShield() {
+    const { p, centre: c, outward: n } = this;
+    const rim = 0.56, outer = 0.66;
+    // Include the front lip of the collar. It follows the pinned shoulder,
+    // but during a sprint even those pins can dip through the top rim.
+    for (let k = 0; k < p.length; k += 3) {
+      const x = p[k] - c.x, y = p[k + 1] - c.y, z = p[k + 2] - c.z;
+      const depth = x * n.x + y * n.y + z * n.z;
+      if (depth <= 0) continue;
+      const r2 = x * x + y * y + z * z - depth * depth;
+      if (r2 >= outer * outer) continue;
+      const push = depth * (1 - THREE.MathUtils.smoothstep(r2, rim * rim, outer * outer));
+      p[k] -= n.x * push;
+      p[k + 1] -= n.y * push;
+      p[k + 2] -= n.z * push;
+    }
+  }
+
   collide(u, ground) {
     const { p, ends, endsBefore, sticks } = this;
     for (let k = COLS * 3; k < p.length; k += 3) {
@@ -197,9 +278,30 @@ export class Cloak {
       const g = ground(p[k], p[k + 2]) + 0.04;
       if (p[k + 1] < g) p[k + 1] = g;
     }
+    if (this.hasShield) this.clearShield();
   }
 
   computeNormals() {
+    // The back board holds the cloth against the body. Smooth side margins
+    // free the hem to trail behind, even when the traveller changes heading.
+    const pack=packs.get(this.bones);
+    if(pack && pack.visible){
+      const m=pack.matrixWorld.elements,e=this.packInverse.copy(pack.matrixWorld).invert().elements;
+      const {p,prev}=this;
+      for(let k=COLS*3;k<p.length;k+=3){
+        const px=p[k],py=p[k+1],pz=p[k+2];
+        const x=Math.abs(px*e[0]+py*e[4]+pz*e[8]+e[12]);
+        const y=Math.abs(px*e[1]+py*e[5]+pz*e[9]+e[13]);
+        if(x>.379||y>.322)continue;
+        const z=px*e[2]+py*e[6]+pz*e[10]+e[14];
+        if(z>=.202)continue;
+        const offset=(.202-z)*(1-THREE.MathUtils.smoothstep(x,.211,.379))*(1-THREE.MathUtils.smoothstep(y,.201,.322));
+        for(let i=0;i<3;i++){
+          const delta=m[8+i]*offset;
+          p[k+i]+=delta;prev[k+i]+=delta;
+        }
+      }
+    }
     const { p, normals } = this;
     for (let j = 0; j < ROWS; j++) {
       for (let i = 0; i < COLS; i++) {

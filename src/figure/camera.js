@@ -1,5 +1,6 @@
 // The eye: well back from the wanderer and a little to one side, so the figure sits small in the lower third of the
-// canvas and the wood is the picture. It trails softly, stays off the ground and comes in when a trunk is in the way.
+// canvas and the wood is the picture. It trails softly, stays off the ground and comes in for solid walls. Trees open a sightline instead.
+import {cameraHit} from './camera-trees.js';
 import * as THREE from 'three';
 
 const damp = (a, b, rate, dt) => b + (a - b) * Math.exp(-rate * dt);
@@ -14,6 +15,7 @@ export class Follow {
     this.side = 0.95;
     this.lift = 0.85;
     this.pivot = new THREE.Vector3();
+    this.resumeRay = new THREE.Vector3();
     this.free = null; // { position, target }: a fixed view, for stills
     this.pitchRange = [-0.75, 1.2]; // how far the eye may go under him and over him, radians
     this.reach = [2.8, 13]; // nearest and farthest the wheel takes it, metres
@@ -29,15 +31,18 @@ export class Follow {
     this.want = THREE.MathUtils.clamp(this.want * (1 + zoom * 0.09) + zoom * 0.12, this.reach[0], this.reach[1]);
     const goal = new THREE.Vector3(target.x, target.y + 1.35, target.z);
     if (this.pivot.lengthSq() === 0) this.pivot.copy(goal);
-    this.pivot.x = damp(this.pivot.x, goal.x, 10, dt);
-    this.pivot.z = damp(this.pivot.z, goal.z, 10, dt);
-    this.pivot.y = damp(this.pivot.y, goal.y, 5, dt);
+    // Shorten the trailing arm during bursts without changing the orbit or zoom.
+    const lag = Math.hypot(goal.x - this.pivot.x, goal.z - this.pivot.z);
+    const tracking = 12 + 6 * THREE.MathUtils.smoothstep(lag, 0.25, 0.85);
+    this.pivot.x = damp(this.pivot.x, goal.x, tracking, dt);
+    this.pivot.z = damp(this.pivot.z, goal.z, tracking, dt);
+    this.pivot.y = damp(this.pivot.y, goal.y, 6.5, dt);
     const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
     const back = new THREE.Vector3(-Math.sin(this.yaw) * cp, sp, -Math.cos(this.yaw) * cp);
     const right = new THREE.Vector3(-Math.cos(this.yaw), 0, Math.sin(this.yaw));
     const k = Math.min(1, this.want / 6.4);
     const from = this.pivot.clone().addScaledVector(right, this.side * k);
-    const hit = castRay(from, back, this.want + 0.4);
+    const hit = cameraHit(castRay, from, back, this.want + 0.4, this.resumeRay);
     const free = hit == null ? this.want : Math.max(0.8, hit - 0.3);
     this.distance = free < this.distance ? damp(this.distance, free, 18, dt) : damp(this.distance, free, 2.5, dt);
     cam.position.copy(from).addScaledVector(back, this.distance);

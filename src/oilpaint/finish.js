@@ -13,6 +13,7 @@ export function createFrame(renderer, shared, { samples = 4 } = {}) {
 
   const uniforms = {
     ...shared,
+    uJourneyPhase: shared.uJourneyPhase ?? { value: -1 },
     tColor: { value: target.texture },
     tDepth: { value: target.depthTexture },
     uInvViewProj: { value: new THREE.Matrix4() },
@@ -41,6 +42,7 @@ export function createFrame(renderer, shared, { samples = 4 } = {}) {
       uniform float uShafts;
       uniform float uSteps;
       uniform float uCanvas;
+      uniform float uJourneyPhase;
       uniform vec2 uSize;
       in vec2 vUv;
       layout(location = 0) out vec4 outC;
@@ -82,6 +84,12 @@ export function createFrame(renderer, shared, { samples = 4 } = {}) {
           col += glow * (lit - 0.34) * thick * streak * uShafts * 0.8;
         }
 
+        if (uJourneyPhase >= 0.0) {
+          float day = 1.0 - smoothstep(0.0, 0.57, uJourneyPhase);
+          float dusk = smoothstep(0.58, 1.0, uJourneyPhase);
+          col = mix(col, col * vec3(1.038, 1.03, 1.02) + vec3(0.01, 0.01, 0.018), day);
+          col = mix(col, col * vec3(0.85, 0.83, 0.96) + vec3(0.016, 0.017, 0.05), dusk);
+        }
         if (uCanvas > 0.0) {
           vec2 px = vUv * uSize;
           float w = weave(px);

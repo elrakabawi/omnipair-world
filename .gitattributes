@@ -2,3 +2,8 @@
 *.jpg filter=lfs diff=lfs merge=lfs -text
 *.png filter=lfs diff=lfs merge=lfs -text
 *.glb filter=lfs diff=lfs merge=lfs -text
+
+# Keep the small chart illustrations available in ordinary source downloads.
+public/brand/*.jpg -filter -diff -merge -text
+art/Atlas/*.png -filter -diff -merge -text
+*.command text eol=lf

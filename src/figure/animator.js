@@ -58,7 +58,6 @@ export class Animator {
     this.lean = 0;
     this.idleTime = 0;
     this.tired = 0;
-    this.sprintTime = 0;
     this.ik = { l: 0, r: 0, pelvis: 0, on: true };
     this.debug = {};
     this.idleClip = setup.idle;
@@ -227,7 +226,7 @@ export class Animator {
       }
       out.push({ clip, w, synced });
     };
-    if (advance) this.tiredMix = damp(this.tiredMix ?? 0, this.tired ? 1 : 0, 1.2, dt);
+    if (advance) this.tiredMix = damp(this.tiredMix ?? 0, this.tired ? .63 : 0, this.tired ? 4 : 9, dt);
     if (!ctx.strafe) {
       const k = [[0, S.idle], [sp.walk, S.walk], [sp.run, S.run], [sp.sprint, S.sprint]];
       if (v <= 0) add(this.idleClip, 1, false);
@@ -413,7 +412,7 @@ export class Animator {
    * standing and walking, firmer as he runs. The anymove page's clips keep that page's hands, as
    * read from it (hands-anymove.json), in proportion to their weight in the mix.
    */
-  relaxHands(speed, weight = 1) {
+  relaxHands(speed, weight = 1, armed = false) {
     if (!this.fingerPoses) {
       this.fingerPoses = [];
       const flat = this.man.raw.TPose, fist = this.man.raw.Idle;
@@ -429,8 +428,11 @@ export class Animator {
     const share = clamp((this.lastMix ?? []).reduce((s, [c, w]) => s + (ANYMOVE_HANDS.test(c) ? w : 0), 0), 0, 1);
     const q = new THREE.Quaternion(), o = new THREE.Quaternion();
     for (const f of this.fingerPoses) {
-      q.slerpQuaternions(f.flat, f.fist, f.thumb ? k * 0.8 : k);
-      if (share > 0) { o.slerpQuaternions(f.oflat, f.ofist, f.thumb ? k * 0.8 : k); q.slerp(o, share); }
+      if (armed) q.slerpQuaternions(f.flat, f.fist, f.thumb ? 0.82 : 1);
+      else {
+        q.slerpQuaternions(f.flat, f.fist, f.thumb ? k * 0.8 : k);
+        if (share > 0) { o.slerpQuaternions(f.oflat, f.ofist, f.thumb ? k * 0.8 : k); q.slerp(o, share); }
+      }
       f.bone.quaternion.slerp(q, weight);
     }
   }

@@ -1,0 +1,83 @@
+.adventure-mode[data-ui="walk"] #omni-top,
+.adventure-mode #hint, .adventure-mode #omni-lockup, .adventure-mode #omni-prompt { display: none; }
+
+#adventure-hud {
+  position: fixed; z-index: 4; inset: 0; pointer-events: none; color: var(--cream);
+  font: 600 13px/1.45 var(--sans); text-shadow: 0 1px 5px #110d0b, 0 2px 12px #110d0b;
+}
+body:not([data-ui="walk"]) #adventure-hud,
+body:has(#loading) #adventure-hud { display: none; }
+#adventure-hud [hidden] { display: none; }
+#adventure-hud p, #adventure-hud h1, #adventure-hud h2 { margin: 0; }
+.adventure-objective { position: absolute; top: max(var(--gap), 20px); left: var(--gap); max-width: min(340px, 76vw); }
+.adventure-region { color: #ffe0b7; font-size: 10px; letter-spacing: 0.14em; text-transform: uppercase; }
+.adventure-title { font: 600 clamp(21px, 3vw, 34px)/1.13 Georgia, serif; }
+.adventure-task { margin-top: 5px !important; }
+.adventure-bearing { display: flex; align-items: center; gap: 6px; color: #ffe0b7; margin-top: 4px; }
+.adventure-arrow { display: inline-grid; place-items: center; width: 18px; height: 18px; font-size: 17px; line-height: 1; }
+.adventure-reticle { display: none; position: absolute; top: 50%; left: 50%; width: 4px; height: 4px; border-radius: 50%; background: #fff5d8b0; box-shadow: 0 0 4px #1b1610; }
+#adventure-hud.armed .adventure-reticle { display: block; }
+.adventure-prompt, .adventure-subtitle { position: absolute; left: 50%; transform: translateX(-50%); width: min(92vw, 580px); text-align: center; }
+.adventure-prompt { bottom: max(26%, 168px); font-weight: 700; font-size: clamp(14px, 2vw, 18px); }
+.adventure-subtitle { bottom: max(19%, 125px); font: 600 clamp(15px, 2vw, 20px)/1.35 Georgia, serif; text-wrap: balance; }
+.adventure-impact { position: absolute; inset: 0; opacity: var(--impact, 0); box-shadow: inset 0 0 100px 18px #9c2b2e9c; }
+.adventure-finale { position: absolute; inset: 15% 0 auto; text-align: center; animation: adventure-reveal 1.7s 0.4s both; }
+.adventure-finale h1 { font: 600 clamp(50px, 12vw, 120px)/1.02 Georgia, serif; letter-spacing: -0.055em; }
+.adventure-finale p { font-size: clamp(12px, 2vw, 18px); letter-spacing: 0.13em; text-transform: uppercase; }
+@keyframes adventure-reveal { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (max-width: 660px) {
+  .adventure-subtitle { bottom: max(22%, 160px); }
+  .adventure-prompt { bottom: max(31%, 207px); }
+}
+@media (prefers-reduced-motion: reduce) { .adventure-finale { animation: none; } }
+#adventure-hud.in-finale :is(.adventure-objective, .adventure-reticle) { visibility: hidden; }
+
+.adventure-combat-cue { position: absolute; top: 56%; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 14px; color: #ffe9ba; }
+.adventure-boss { position: absolute; top: max(7vh, 22px); left: 50%; transform: translateX(-50%); width: min(35vw, 380px); text-align: center; }
+.adventure-boss p:first-child { font: 600 clamp(16px, 2vw, 23px)/1.2 Georgia, serif; }
+.adventure-boss [data-phase] { color: #ffe0b7; margin-left: 5px; font: 700 11px/1 var(--sans); letter-spacing: 0.12em; }
+.adventure-boss-bar { height: 5px; margin: 6px 0 3px; border-radius: 8px; background: #231719aa; overflow: hidden; }
+.adventure-boss-bar i { display: block; width: var(--boss-hp, 100%); height: 100%; background: #e38a68; transition: width 0.2s; }
+.adventure-boss [data-move] { color: #ffeab1; min-height: 1.4em; }
+.adventure-boss [data-move].unblockable { color: #ffb2a5; }
+@media (max-width: 720px) {
+  .adventure-boss { top: 20vh; width: min(62vw, 320px); }
+}
+@media (prefers-reduced-motion: reduce) { .adventure-boss-bar i { transition: none; } }
+
+.adventure-pack { color: #ffe4ad; margin-top: 7px !important; font-size: 12px; }
+.adventure-position { width: min(300px, 72vw); margin-top: 8px; font-size: 12px; color: #bfe3c4; }
+.adventure-position-track { height: 7px; margin-top: 4px; overflow: hidden; border: 1px solid #dbbd8155; background: #1b1926aa; border-radius: 4px; }
+.adventure-position-track i { display: block; height: 100%; width: var(--position-health, 0%); background: #b7dbb9; transition: width 0.35s; }
+.adventure-position.endangered { color: #ffe2a0; }
+.adventure-position.endangered i { background: #ffc179; }
+.adventure-memory { position: absolute; left: 50%; bottom: max(31%, 215px); width: min(600px, 84vw); transform: translateX(-50%); text-align: center; text-wrap: balance; }
+.adventure-memory::before { content: ''; position: absolute; inset: -26px -30px; z-index: -1; background: radial-gradient(ellipse, #201b29d9 25%, #201b2900 72%); }
+.adventure-memory [data-memory-era] { font-size: 10px; color: #ffe0a5; text-transform: uppercase; letter-spacing: 0.16em; }
+.adventure-memory h2 { margin: 5px 0 8px !important; font: 500 clamp(24px, 3vw, 34px)/1.12 Georgia, serif; }
+.adventure-memory [data-memory-text] { font: 500 clamp(14px, 1.6vw, 18px)/1.5 Georgia, serif; }
+#adventure-hud.in-finale .adventure-memory { bottom: max(30%, 215px); }
+@media (max-width: 660px) {
+  .adventure-memory { bottom: max(36%, 275px); }
+  .adventure-memory [data-memory-text] { font-size: 13px; }
+  .adventure-position { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { .adventure-position-track i { transition: none; } }
+
+/* The title card: Pairlands' logo over the opening view, gone after a few seconds or the first key. */
+.adventure-title-card { position: fixed; inset: 0; display: grid; place-content: center; justify-items: center; gap: 6px; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 46%, #14110f99 0%, #14110f40 46%, transparent 72%); transition: opacity 1.1s ease, transform 1.1s ease; z-index: 6; }
+.adventure-title-card img { width: min(620px, 78vw); height: auto; filter: drop-shadow(0 6px 22px #0c0c0c88); }
+.adventure-title-card p { margin: 0; font: 600 13px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; letter-spacing: 0.24em; text-transform: uppercase; color: #fbf9f7cc; text-shadow: 0 1px 6px #0c0c0c; }
+.adventure-title-card.gone { opacity: 0; transform: scale(1.03); }
+@media (prefers-reduced-motion: reduce) { .adventure-title-card { transition: opacity 0.4s; } .adventure-title-card.gone { transform: none; } }
+#adventure-hud .adventure-title-card{display:none}
+#adventure-hud .adventure-objective{padding:13px 26px 15px 17px;border-left:2px solid #ffda88;background:linear-gradient(90deg,#18142dbd,#291a334d 78%,transparent);max-width:min(280px,70vw)}
+#adventure-hud .adventure-title{font:normal 24px/1.4 Georgia,serif}
+#adventure-hud .adventure-task{font-size:13px;font-weight:500;max-width:234px}
+#adventure-hud .adventure-region{color:#ffdd92;letter-spacing:.2em}
+#adventure-hud:not(.armed) .adventure-bottom::before{opacity:.38;height:110px}
+#adventure-hud:not(.armed) .adventure-equipment{display:none}
+#adventure-hud:not(.armed) .adventure-command-bar{grid-template-columns:1fr 1fr;width:min(405px,86vw);gap:22px}
+#adventure-hud:not(.armed) .adventure-vital-label{font-size:11px}
